@@ -13,5 +13,5 @@ install -m 755 "$binary_dir/TinySeasons" "$app/Contents/MacOS/TinySeasons"
 install -m 644 Packaging/Info.plist "$app/Contents/Info.plist"
 
 /usr/bin/plutil -lint "$app/Contents/Info.plist"
-/usr/bin/lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/TinySeasons"
+/usr/bin/lipo "$app/Contents/MacOS/TinySeasons" -verify_arch arm64 x86_64
 /usr/bin/ditto -c -k --keepParent "$app" dist/TinySeasons-macOS.zip
