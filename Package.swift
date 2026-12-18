@@ -7,7 +7,7 @@ let package = Package(
     products: [.executable(name: "TinySeasons", targets: ["TinySeasons"])],
     targets: [
         .target(name: "TinySeasonsCore"),
-        .executableTarget(name: "TinySeasons", dependencies: ["TinySeasonsCore"]),
+        .executableTarget(name: "TinySeasons", dependencies: ["TinySeasonsCore"], resources: [.copy("ChristmasArt"), .copy("Branding")]),
         .testTarget(name: "TinySeasonsCoreTests", dependencies: ["TinySeasonsCore"])
     ]
 )

@@ -1,12 +1,31 @@
 # TinySeasons roadmap
 
-1. **Phase 1 foundation.** Build a macOS 13 menu bar accessory with a SwiftUI settings window. Persist animation, intensity and power controls. Render procedural Christmas snowfall in one transparent SpriteKit view per display. Build, test and package with GitHub Actions.
-2. **Validate on macOS.** Check click-through behavior, focus, Finder layering, Spaces, full-screen apps, Retina scaling, display reconfiguration and sleep/wake. Profile one and multiple displays before committing to performance targets.
-3. **Complete Christmas Wonderland.** Add a theme catalog and previews, decorations, animations for Santa and companion characters, and a scheduler for occasional events. Keep rendering and window lifecycle independent of theme-specific artwork.
-4. **Expand themes.** Add a validated theme manifest when the second theme defines the shared fields. Consider weather, scheduled switching, downloads and purchasing after the local theme model is stable.
+## Phase 1 | Native foundation
 
-## Phase 1 architecture
+Implemented the macOS 13 menu bar accessory, SwiftUI settings, UserDefaults persistence, transparent per-display overlay, SpriteKit snowfall, and universal packaging. The GitHub Actions packaging fix passed on the Phase 1 revision.
 
-AppKit owns the menu bar item and window lifecycle. SwiftUI owns settings presentation. The overlay manager reconciles display IDs and sets window policy. Each scene owns its particles and resizes with its view. The Foundation-only core owns persistence and rendering policy so tests can cover them without a window server.
+## Phase 2 | Christmas Wonderland
 
-The overlay uses desktop window levels and stays below ordinary application windows. Spaces and Finder layering depend on macOS window-server behavior and need visual validation. SwiftPM avoids an Xcode project for this first phase. A packaging script provides the application bundle and agent metadata.
+Implemented three snowfall depth layers, wind, adjustable intensity, Santa and his sleigh team, idle snowmen, walking penguins and reindeer, Christmas trees with twinkling lights, optional accumulation, shooting stars, and falling presents. Settings persist individual effect and character toggles and separate Santa and special event intervals.
+
+The existing AppKit overlay still owns window behavior. The SpriteKit scene hosts layered snow and a scene theme. Christmas-specific scenery, sprites, choreography and event selection live in the Christmas theme. The Foundation core owns preferences and the reusable jittered event clock. The dependency-free Windows preview uses the same original sprites.
+
+Windows browser smoke testing passed. The new Swift tests and universal package require a fresh GitHub Actions run. Runtime behavior and performance remain open in the [macOS validation guide](MACOS_VALIDATION.md).
+
+## Phase 2.5 | Premium visual polish
+
+Implemented a shaded, soft 2.5D Christmas sprite set with matching art and animation frames in Canvas and SpriteKit. Trees have snow-covered boughs, dimensional ornaments, independent lights and a golden star. Characters have blink frames, alternating foot poses and idle motion. Santa's team has staggered strides and a short spark trail. Snowfall retains three depth layers with a softer texture and mixed gusts, and the snow bank uses a shaded profile. Low Power Mode reduces particle work.
+
+The desktop preview now offers three wallpaper palettes, simulated desktop chrome, an optional window, a checkerboard asset inspector, light and dark appearance, and a full-screen presentation mode. Windows Edge smoke tests passed and screenshots were captured. Native Swift tests, package verification, runtime behavior and performance are still awaiting macOS.
+
+## Phase 3 | Premium macOS interface
+
+Implemented a native status-item popover, timed pause and resume, a registry-backed theme gallery, sidebar settings, and two-step first-launch onboarding. Christmas Wonderland is the sole available theme. Eight planned themes have informational cards and no scene factories.
+
+The interface shares SettingsManager with the overlay and adds persisted display placement, display count, appearance, character scale, activity, speed, and frame-rate preferences. Launch at Login uses the system service and reports availability or approval state. The renderer keeps the original Christmas artwork and animation architecture. The new icon and menu mark are packaged with the app.
+
+Windows Edge smoke tests passed for the interface simulation and existing desktop preview. Phase 3 requires a fresh macOS build and XCTest run. Native appearance, login registration, window behavior and resource use require a Mac session.
+
+## Next milestone | macOS validation
+
+Run the macOS workflow, test the packaged app on macOS 13 and a current release, and profile single and multiple displays. Use the [macOS validation guide](MACOS_VALIDATION.md) for the scenario matrix. Remaining theme implementations, automatic switching, weather, and payments are outside this phase.

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinySeasons | Christmas Wonderland</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="preview.js"></script>
+<script defer src="interface.js"></script>
+</head>
+<body>
+<main>
+  <header><div><p>TinySeasons</p><h1>Christmas Wonderland</h1></div>
+    <div class="header-actions"><button type="button" data-open="welcome">Preview onboarding</button><button id="appearance" type="button" aria-pressed="false">Light appearance</button></div></header>
+  <div class="layout">
+    <section class="preview" aria-label="Animation preview">
+      <div id="desktop" data-wallpaper="bright">
+        <canvas id="scene" role="img" aria-label="Christmas animation over a simulated desktop"></canvas>
+        <div class="menu-bar chrome">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"><path d="M12 2v20M3 7l18 10M3 17 21 7M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>
+          <button id="open-menu" type="button" aria-expanded="false" aria-controls="status-panel">TinySeasons</button><span>File</span><span>View</span><span>Window</span><time>Thu Dec 17&nbsp; 9:41 AM</time>
+        </div>
+        <div class="mock chrome" id="mock" hidden aria-hidden="true">
+          <div class="window-title"><i></i><i></i><i></i><span>Winter notes</span></div>
+          <div class="note"><small>DECEMBER 17</small><strong>December plans</strong><p>Pick up wrapping paper<br>Make hot chocolate<br>Call the family</p></div>
+        </div>
+        <div class="dock chrome" aria-hidden="true">
+          <span class="dock-icon files"><svg viewBox="0 0 24 24" fill="none" stroke="white"><path d="M4 7h6l2 2h8v10H4z"/></svg></span>
+          <span class="dock-icon compass"><svg viewBox="0 0 24 24" fill="none" stroke="white"><circle cx="12" cy="12" r="8"/><path d="m15 9-2 5-4 1 2-5z"/></svg></span>
+          <span class="dock-icon notes"><svg viewBox="0 0 24 24" fill="none" stroke="#573c32"><path d="M6 4h12v16H6zm3 5h6m-6 4h6m-6 3h4"/></svg></span>
+          <span class="dock-icon music"><svg viewBox="0 0 24 24" fill="none" stroke="white"><path d="M9 17V7l10-2v10M9 17c0 3-6 3-5 0 1-2 4-2 5 0zm10-2c0 3-6 3-5 0 1-2 4-2 5 0z"/></svg></span>
+          <span class="dock-icon snow"><svg viewBox="0 0 24 24" fill="none" stroke="white"><path d="M12 3v18M4 7l16 10M4 17 20 7"/><circle cx="12" cy="12" r="7" stroke-opacity=".4"/></svg></span>
+        </div>
+        <button id="leave" type="button" hidden>Exit presentation</button>
+      </div>
+      <div class="toolbar">
+        <button id="present" type="button">Present full screen</button>
+        <button id="pause" type="button" aria-pressed="false">Pause</button>
+        <button data-play="santa" type="button">Fly Santa</button>
+        <button data-play="penguins" type="button">Walk penguin</button>
+        <button data-play="reindeer" type="button">Walk reindeer</button>
+        <button data-play="stars" type="button">Shooting star</button>
+        <button data-play="presents" type="button">Drop present</button>
+      </div>
+      <p id="status" role="status" hidden></p>
+    </section>
+    <aside aria-label="Preview controls">
+      <label class="select" for="wallpaper">Backdrop
+        <select id="wallpaper"><option value="bright">Bloom</option><option value="dark">Midnight</option><option value="neutral">Linen</option><option value="checker">Checkerboard</option></select>
+      </label>
+      <label id="inspector" class="select" hidden>Inspect
+        <select id="asset"><option value="">Scene</option><option value="snowman">Snowman</option><option value="tree">Tree</option><option value="penguin">Penguin</option><option value="reindeer">Reindeer</option><option value="sleigh">Santa</option><option value="present">Present</option><option value="star">Star</option></select>
+      </label>
+      <label id="window-control" class="control"><input id="show-window" type="checkbox"> Show sample window</label>
+      <label class="select" for="quality">Animation quality
+        <select id="quality"><option value="full">Full</option><option value="low">Low power</option></select>
+      </label>
+      <label class="slider" for="intensity">Snowfall intensity <output id="amount" for="intensity">55%</output></label>
+      <input id="intensity" type="range" min="0" max="100" value="55">
+      <fieldset id="features"><legend>Scene elements</legend>
+        <label><input id="snowfall" type="checkbox" checked> Snowfall</label>
+        <label><input id="accumulation" type="checkbox"> Snow accumulation</label>
+        <label><input id="trees" type="checkbox" checked> Christmas trees</label>
+        <label><input id="lights" type="checkbox" checked> Twinkling lights</label>
+        <label><input id="snowmen" type="checkbox" checked> Snowman</label>
+        <label><input id="santa" type="checkbox" checked> Santa and sleigh team</label>
+        <label><input id="penguins" type="checkbox" checked> Penguins</label>
+        <label><input id="reindeer" type="checkbox" checked> Walking reindeer</label>
+        <label><input id="stars" type="checkbox" checked> Shooting stars</label>
+        <label><input id="presents" type="checkbox" checked> Christmas presents</label>
+      </fieldset>
+      <label class="select">Event pace
+        <select id="pace"><option value="1">Preview</option><option value="4">Slow</option></select>
+      </label>
+    </aside>
+  </div>
+</main>
+<div id="status-panel" class="native-panel" aria-label="TinySeasons menu" hidden>
+  <div class="brand-row"><img src="../Sources/TinySeasons/Branding/app-icon.png" alt=""><strong>TinySeasons</strong>
+    <button type="button" data-open="settings">Settings</button></div>
+  <div class="theme-art christmas-art" aria-hidden="true"></div>
+  <div class="theme-name"><strong>Christmas Wonderland</strong><span>Active</span></div>
+  <label class="setting-row">Animations <input type="checkbox" data-pref="enabled" checked></label>
+  <label class="setting-row">Animation intensity <input type="range" data-pref="activity" min="0" max="100" value="100"></label>
+  <div id="quick-characters" class="quick-characters"></div>
+  <div class="panel-actions"><select id="pause-choice" aria-label="Pause animations">
+      <option value="">Pause</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="0">Resume now</option>
+    </select>
+    <button type="button" data-open="gallery">Gallery</button>
+    <button type="button" id="simulate-quit">Quit</button>
+  </div>
+</div>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="dialog-top"><h2 id="settings-title">TinySeasons Settings</h2><button type="button" data-close>Close</button></div>
+  <div class="settings-layout"><nav id="settings-nav" aria-label="Settings sections"></nav><section id="settings-content"></section></div>
+</dialog>
+<dialog id="gallery-dialog" aria-labelledby="gallery-title">
+  <div class="dialog-top"><h2 id="gallery-title">Theme Gallery</h2><button type="button" data-close>Close</button></div>
+  <div id="theme-grid" class="theme-grid"></div>
+</dialog>
+<dialog id="welcome-dialog" aria-labelledby="welcome-title">
+  <div class="dialog-top"><h2 id="welcome-title">Welcome to TinySeasons</h2><button type="button" data-close>Close</button></div>
+  <div class="welcome-body">
+    <img class="welcome-icon" src="../Sources/TinySeasons/Branding/app-icon.png" alt="">
+    <p id="welcome-copy">Bring your desktop to life with a little seasonal magic.</p>
+    <div class="theme-art christmas-art" aria-hidden="true"></div>
+    <div id="welcome-preferences" hidden>
+      <label class="setting-row">Enable desktop animations <input type="checkbox" data-pref="enabled"></label>
+      <label class="setting-row">Initial snowfall intensity <input type="range" data-pref="snow" min="0" max="100"></label>
+      <label class="setting-row">Start in Low Power Mode <input type="checkbox" data-pref="lowPower"></label>
+    </div>
+    <div class="panel-actions"><button type="button" id="welcome-back" hidden>Back</button><button type="button" class="primary" id="welcome-next">Continue</button></div>
+  </div>
+</dialog>
+</body>
+</html>

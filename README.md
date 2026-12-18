@@ -1,40 +1,60 @@
 # TinySeasons
 
-TinySeasons is a native macOS menu bar app for seasonal desktop animation. Phase 1 adds Christmas Wonderland snowfall over the existing wallpaper. It targets macOS 13 or later and has no third-party dependencies.
+TinySeasons is a macOS 13+ menu bar app that adds seasonal animation over the desktop. Christmas Wonderland includes layered snowfall, a flying sleigh team, snowmen, walking penguins and reindeer, lit Christmas trees, snow accumulation, shooting stars and falling presents. The artwork is original and the native app has no third-party dependencies.
 
-Open the snowflake in the menu bar to toggle animations, choose an intensity, switch on Low Power Mode, or open Settings for a fine-grained slider. Preferences persist across launches. Low Power Mode lowers the requested frame rate from 60 to 30 FPS and halves emission density. Reduce Motion and display sleep suspend snowfall.
+Click the TinySeasons menu bar icon for the active theme preview, animation switch and intensity, quick character toggles, and 15-minute or one-hour pauses. The Theme Gallery shows Christmas Wonderland and eight Coming Soon themes. On first launch, the welcome flow lets you choose your initial animation, snowfall and Low Power Mode preferences before activating Christmas Wonderland.
 
-## Build, test, and run
+Settings has General, Appearance, Performance and About sections. Desktop-only mode is the default. Above windows changes the window level in regular desktop Spaces and remains click-through. Primary display mode uses the first screen in the macOS display list. Activity affects snow density and visitor cadence, and snowfall intensity adjusts only snow. Low Power Mode reduces density, slows event scheduling and caps the selected frame rate at 30 fps. Display sleep and macOS Reduce Motion always suspend the overlay. Pausing for an inactive user session is configurable.
 
-From Windows, push these files to your GitHub repository with Actions enabled. The [macOS workflow](.github/workflows/macos.yml) runs on pushes and pull requests and can also be started from the Actions tab. Check the **Build and test** step for XCTest results. After a successful run, download the **TinySeasons-macOS** artifact and extract its inner ZIP on a Mac. The bundle is for development inspection and testing. Use the Mac build commands below if local security policy prevents opening a downloaded development build. Distribution signing and notarization are later work.
+Launch at Login uses macOS Service Management and requires the packaged app bundle. If System Settings approval is pending, TinySeasons provides a link to Login Items. Automatic theme switching is marked Coming Soon. See [Apple Service Management](https://developer.apple.com/documentation/servicemanagement/smappservice/mainapp).
+## Windows browser preview
+
+From PowerShell in the project folder:
+
+```powershell
+Set-Location E:\animation
+Start-Process .\Preview\index.html
+```
+
+The page opens directly in your default browser. Click TinySeasons in the simulated menu bar to open the popover, Settings or Theme Gallery. Use Preview onboarding above the desktop to replay the welcome flow. Browser preferences last for the current page. Launch at login and multiple monitors are labeled as macOS-only. Choose Bloom, Midnight or Linen to see the transparent scene against different wallpaper palettes. Enable the sample window to see how animation sits behind a foreground app. Checkerboard removes the desktop chrome and lets you isolate a sprite with the Inspect menu. Use Present full screen for a stage without the settings and toolbar, and Escape to return. The preview starts paused when the system requests reduced motion.
+
+Canvas and SpriteKit use the same 15 transparent textures, including blink and stride poses, ornaments and spark artwork. The browser adds simulated desktop chrome and accelerated event timing. The native app renders over your actual wallpaper and uses SpriteKit actions and emitters. Each has a low-power option that reduces particle density and frame cadence. The browser also limits its device pixel ratio to two.
+Run the Windows smoke test with Node.js 22 or newer and a Chromium browser:
+
+```powershell
+node .\Preview\smoke-test.mjs 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+```
+
+## macOS build, test, and run
+
+Push the project to a GitHub repository with Actions enabled. The [macOS workflow](.github/workflows/macos.yml) runs on pushes and pull requests and can also be started from the Actions tab. It runs XCTest before building and uploading the universal development app. Download the **TinySeasons-macOS** artifact after a successful run and extract its inner ZIP on a Mac.
 
 On a Mac with Xcode and its command-line tools selected:
 
-    swift test
-    bash Scripts/package-app.sh
-    open dist/TinySeasons.app
+```bash
+swift test
+bash Scripts/package-app.sh
+open dist/TinySeasons.app
+```
 
-The script builds for Apple silicon and Intel, checks bundle metadata and binary architectures, and creates a ZIP preserving the app bundle.
+The script copies the artwork and original application icon into the app bundle, validates bundle metadata, checks the Apple silicon and Intel executable slices, and creates the ZIP. Signing for distribution and notarization are later work.
 
 ## Project structure
 
 | Path | Purpose |
 | --- | --- |
-| Sources/TinySeasons/ | AppKit menu and desktop windows, SwiftUI settings, SpriteKit scene |
-| Sources/TinySeasonsCore/ | UserDefaults settings and snowfall rendering policy |
-| Tests/TinySeasonsCoreTests/ | Persistence, intensity limits and rendering policy tests |
-| Packaging/ and Scripts/ | Agent bundle metadata and packaging |
-| .github/workflows/ | macOS build, test and artifact upload |
-| [PLAN.md](PLAN.md) | Architecture and implementation milestones |
+| Sources/TinySeasons/ | AppKit windows and menu, SwiftUI settings, SpriteKit scene and Christmas theme |
+| Sources/TinySeasons/ChristmasArt/ | Shared native and preview sprite PNGs |
+| Sources/TinySeasons/Branding/ | Original app and menu bar icons, shared with the browser |
+| Sources/TinySeasonsCore/ | UserDefaults, desktop preferences, snowfall policy and randomized event clock |
+| Tests/TinySeasonsCoreTests/ | Persistence, rendering policy and randomized clock tests |
+| Preview/ | Standalone desktop scene preview and browser smoke test |
+| Scripts/ | Packaging, macOS profiling and optional artwork regeneration |
+| [PLAN.md](PLAN.md) | Progress and next milestones |
 
-The overlay uses the public Core Graphics desktop icon window level and AppKit's all-Spaces behavior. Its intended layer is above the wallpaper and below Finder icons and ordinary windows. See Apple's [window collection behavior](https://developer.apple.com/documentation/appkit/nswindow/collectionbehavior-swift.struct) and [mouse event handling](https://developer.apple.com/documentation/appkit/nswindow/ignoresmouseevents).
+To regenerate the original artwork after editing its source, run `python Scripts/draw-christmas-art.py` with Pillow installed. Run `python Scripts/draw-branding.py` with Pillow to regenerate the branding. Preview and native builds use the checked-in assets.
 
 ## Verification
 
-Windows is used for source and configuration checks. Compilation, XCTest and packaging require the macOS workflow or a Mac with Xcode. The initial workspace has no connected GitHub repository, so no CI run result is available yet.
-
-On a Mac, verify menu and settings synchronization, persistence after quitting, Finder icon interaction, and keyboard focus in another app. Repeat with multiple displays, different scales, full-screen apps and Spaces. Connect and disconnect a display while snow is falling. Toggle Reduce Motion in Accessibility settings and check display sleep and wake. Repeat on macOS 13 to validate the minimum OS.
-
-For performance, use Activity Monitor to record CPU, memory and Energy Impact, and use Instruments Time Profiler to capture 60-second runs. Record the OS version, hardware, display layout, and intensity. Compare disabled animations, 55% intensity, and 55% with Low Power Mode on the same setup. Repeat with one and multiple displays. Phase 1 has no measured performance baseline.
-
-Next milestone is macOS behavior and performance validation, followed by Christmas decorations and character animation.
+The Windows Edge smoke test covers existing seasonal animation, desktop layouts, the menu bar popover, quick characters, the gallery, sidebar settings, timed pause and resume, and onboarding. Pass an existing output directory as a second test argument to capture screenshots. Swift compilation, XCTest and universal packaging for Phase 3 remain pending a macOS workflow run.
+Use the [macOS validation guide](MACOS_VALIDATION.md) to check the packaged app and measure CPU and resident memory. The public desktop window level is intended to place the overlay above the wallpaper and below Finder icons and ordinary windows. Verify actual layering and focus with the packaged app on a Mac. No macOS performance baseline has been measured.

@@ -28,6 +28,51 @@ public final class SettingsManager {
         set { defaults.set(newValue, forKey: Key.lowPower) }
     }
 
+    public var christmas: ChristmasOptions {
+        get {
+            let features = defaults.stringArray(forKey: "christmas.features")
+                .map { Set($0.compactMap(ChristmasFeature.init(rawValue:))) }
+                ?? ChristmasOptions.defaultFeatures
+            return ChristmasOptions(
+                features: features,
+                santaInterval: defaults.object(forKey: "christmas.santaInterval") as? Double ?? 90,
+                eventInterval: defaults.object(forKey: "christmas.eventInterval") as? Double ?? 48
+            )
+        }
+        set {
+            let options = ChristmasOptions(features: newValue.features,
+                santaInterval: newValue.santaInterval, eventInterval: newValue.eventInterval)
+            defaults.set(options.features.map(\.rawValue).sorted(), forKey: "christmas.features")
+            defaults.set(options.santaInterval, forKey: "christmas.santaInterval")
+            defaults.set(options.eventInterval, forKey: "christmas.eventInterval")
+        }
+    }
+
+    public var desktop: DesktopPreferences {
+        get {
+            guard let data = defaults.data(forKey: "desktopPreferences"),
+                  let preferences = try? JSONDecoder().decode(DesktopPreferences.self, from: data) else {
+                return DesktopPreferences()
+            }
+            return preferences.normalized
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue.normalized) {
+                defaults.set(data, forKey: "desktopPreferences")
+            }
+        }
+    }
+
+    public var activeThemeID: String {
+        get { defaults.string(forKey: "activeThemeID") ?? "christmas" }
+        set { defaults.set(newValue, forKey: "activeThemeID") }
+    }
+
+    public var completedWelcome: Bool {
+        get { defaults.bool(forKey: "completedWelcome") }
+        set { defaults.set(newValue, forKey: "completedWelcome") }
+    }
+
     private static func clamp(_ value: Double) -> Double {
         value.isFinite ? min(1, max(0, value)) : 0.55
     }
@@ -37,11 +82,16 @@ public struct SnowfallPolicy {
     public let isVisible: Bool
     public let framesPerSecond: Int
     public let density: Double
+    public let canAnimate: Bool
+    public let lowPower: Bool
 
     public init(settings: SettingsManager, reduceMotion: Bool, displaySleeping: Bool) {
-        isVisible = settings.enabled && settings.intensity > 0 && !reduceMotion && !displaySleeping
-        framesPerSecond = settings.lowPower ? 30 : 60
-        density = settings.intensity * (settings.lowPower ? 0.5 : 1)
+        canAnimate = settings.enabled && !reduceMotion && !displaySleeping
+        let desktop = settings.desktop
+        lowPower = settings.lowPower
+        isVisible = canAnimate && settings.intensity > 0 && desktop.intensity > 0
+        framesPerSecond = min(desktop.frameRate, settings.lowPower ? 30 : 60)
+        density = settings.intensity * desktop.intensity * (settings.lowPower ? 0.5 : 1)
     }
 
     public func birthRate(width: Double) -> Double {

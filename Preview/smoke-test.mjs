@@ -1,0 +1,186 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, dirname, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+const browser = process.argv[2];
+if (!browser) throw new Error("Pass the path to a Chromium browser executable.");
+const temporaryRoot = resolve(tmpdir());
+const profile = await mkdtemp(join(temporaryRoot, "tinyseasons-preview-"));
+const child = spawn(browser, [
+    "--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0",
+    "--user-data-dir=" + profile, "about:blank"
+], { stdio: "ignore", windowsHide: true });
+let launchError;
+child.on("error", error => { launchError = error; });
+
+async function until(action) {
+    for (let i = 0; i < 100; i++) {
+        if (launchError) throw launchError;
+        const value = await action();
+        if (value) return value;
+        await delay(100);
+    }
+    throw new Error("Timed out waiting for preview");
+}
+
+let socket;
+try {
+    const port = await until(async () => {
+        try {
+            return (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split(/\r?\n/)[0];
+        } catch (error) {
+            if (error.code !== "ENOENT") throw error;
+        }
+    });
+    const response = await fetch("http://127.0.0.1:" + port + "/json/list");
+    const [page] = (await response.json()).filter(target => target.type === "page");
+    socket = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((resolveOpen, rejectOpen) => {
+        socket.addEventListener("open", resolveOpen, { once: true });
+        socket.addEventListener("error", rejectOpen, { once: true });
+    });
+    const pending = new Map();
+    const errors = [];
+    let sequence = 0;
+    socket.addEventListener("message", ({ data }) => {
+        const message = JSON.parse(data);
+        if (message.method === "Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.text);
+        if (message.id && pending.has(message.id)) {
+            const { resolveCall, rejectCall } = pending.get(message.id);
+            pending.delete(message.id);
+            if (message.error) rejectCall(new Error(message.error.message));
+            else resolveCall(message.result);
+        }
+    });
+    function call(method, params = {}) {
+        return new Promise((resolveCall, rejectCall) => {
+            const id = ++sequence;
+            pending.set(id, { resolveCall, rejectCall });
+            socket.send(JSON.stringify({ id, method, params }));
+        });
+    }
+    async function evaluate(expression) {
+        const result = await call("Runtime.evaluate", { expression, returnByValue: true });
+        if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description);
+        return result.result.value;
+    }
+    await call("Runtime.enable");
+    await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await call("Page.navigate", { url: new URL("./index.html", import.meta.url).href });
+    await until(() => evaluate('document.querySelector("canvas")?.dataset.ready === "true"'));
+    assert.equal(await evaluate("Object.keys(sprites).length"), 15);
+    assert.equal(await evaluate("paused"), true);
+    assert.equal(await evaluate(`(() => {
+        let draws = 0;
+        const drawImage = context.drawImage;
+        context.drawImage = function (...args) { draws++; return drawImage.apply(this, args); };
+        try { render(0); return draws; } finally { context.drawImage = drawImage; }
+    })()`), 19);
+    assert.equal(await evaluate(`pause.click();
+        for (const button of buttons) button.click();
+        [...actors.keys()].sort().join(",")`), "penguins,presents,reindeer,santa,stars");
+    assert.deepEqual(await evaluate(`(() => {
+        const positions = [];
+        const actor = actors.get("santa");
+        const translate = context.translate;
+        context.translate = function (x, y) { positions.push(x); translate.call(this, x, y); };
+        try {
+            const first = paintActor("santa", { ...actor, start: clock - 2 });
+            const second = paintActor("santa", { ...actor, start: clock - 3 });
+            const expired = paintActor("santa", { ...actor, start: clock - 100 });
+            return [first, second, expired, positions.length, positions[34] > positions[15]];
+        } finally { context.translate = translate; }
+    })()`), [true, true, false, 38, true]);
+    assert.equal(await evaluate(`document.getElementById("santa").click(); actors.has("santa")`), false);
+    assert.equal(await evaluate(`intensity.value = "80"; intensity.dispatchEvent(new Event("input"));
+        document.getElementById("amount").value`), "80%");
+    assert.equal(await evaluate(`document.getElementById("show-window").click(); document.getElementById("mock").hidden`), false);
+    assert.equal(await evaluate(`appearance.click(); document.documentElement.classList.contains("light")`), true);
+    assert.equal(await evaluate(`wallpaper.value = "checker"; updateDesktop(); asset.value = "tree"; rerender();
+        getComputedStyle(document.querySelector(".dock")).display`), "none");
+    assert.equal(await evaluate(`document.getElementById("present").click();
+        desktop.classList.contains("presenting") && !leave.hidden`), true);
+    await evaluate("endPresentation()");
+    assert.equal(await evaluate("desktop.classList.contains('presenting')"), false);
+    assert.equal(await evaluate(`quality.value = "low"; quality.dispatchEvent(new Event("change")); quality.value`), "low");
+
+    assert.equal(await evaluate(`menuButton.click(); !panel.hidden && menuButton.ariaExpanded === "true"`), true);
+    assert.equal(await evaluate(`panel.querySelector('[data-feature-button="snowmen"]').click();
+        !document.getElementById("snowmen").checked`), true);
+    await evaluate(`panel.querySelector('[data-feature-button="snowmen"]').click()`);
+    assert.equal(await evaluate(`panel.querySelector('[data-open="gallery"]').click();
+        document.getElementById("gallery-dialog").open && document.querySelectorAll(".theme-card").length === 9 &&
+        getComputedStyle(document.querySelector(".theme-card .christmas-art")).backgroundImage.includes("tree.png") &&
+        [...document.querySelectorAll(".theme-card small")].filter(node => node.textContent === "Coming Soon").length === 8`), true);
+    await evaluate(`document.getElementById("gallery-dialog").close(); menuButton.click();
+        panel.querySelector('[data-open="settings"]').click()`);
+    assert.equal(await evaluate(`document.getElementById("settings-dialog").open &&
+        settingsContent.textContent.includes("Coming Soon")`), true);
+    assert.equal(await evaluate(`showPage("Appearance");
+        const picker = settingsContent.querySelector('[data-pref="appearance"]');
+        picker.value = "dark";
+        picker.dispatchEvent(new Event("input", { bubbles: true }));
+        !document.documentElement.classList.contains("light")`), true);
+    assert.equal(await evaluate(`showPage("Performance");
+        const fps = settingsContent.querySelector('[data-pref="fps"]');
+        fps.value = "24";
+        fps.dispatchEvent(new Event("input", { bubbles: true }));
+        ui.fps`), 24);
+    await evaluate(`document.getElementById("settings-dialog").close(); menuButton.click();
+        pauseChoice.value = "900"; pauseChoice.dispatchEvent(new Event("change"))`);
+    assert.equal(await evaluate("suspended()"), true);
+    await evaluate(`pauseChoice.value = "0"; pauseChoice.dispatchEvent(new Event("change")); showMenu(false)`);
+    assert.equal(await evaluate("suspended()"), false);
+    assert.equal(await evaluate(`document.querySelector('[data-open="welcome"]').click();
+        document.getElementById("welcome-next").click();
+        !document.getElementById("welcome-preferences").hidden`), true);
+    assert.equal(await evaluate(`document.getElementById("welcome-next").click();
+        document.getElementById("welcome-dialog").open`), false);
+
+    const screenshots = process.argv[3];
+    if (screenshots) {
+        await evaluate(`paused = true; updatePlayback(); clock = 8.2; quality.value = "full";
+            actors.clear();
+            actors.set("santa", { start: clock - 5, direction: 1 });
+            actors.set("penguins", { start: clock - 4.7, direction: 1 });
+            actors.set("reindeer", { start: clock - 5.4, direction: -1 });
+            document.getElementById("santa").checked = true;
+            document.getElementById("accumulation").checked = true; settled = 0.76;
+            intensity.value = "55"; intensity.dispatchEvent(new Event("input"));`);
+        for (const mode of ["bright", "dark", "neutral", "checker"]) {
+            await evaluate(`wallpaper.value = "${mode}"; asset.value = "tree";
+                if (document.documentElement.classList.contains("light") !== ("${mode}" !== "dark")) appearance.click();
+                document.getElementById("show-window").checked = "${mode}" === "bright";
+                updateDesktop();`);
+            const image = await call("Page.captureScreenshot", { format: "png", fromSurface: true });
+            await writeFile(join(screenshots, "tinyseasons-" + mode + ".png"), Buffer.from(image.data, "base64"));
+        }
+        await evaluate(`wallpaper.value = "bright"; updateDesktop(); document.documentElement.classList.add("light")`);
+        const surfaces = {
+            popover: "showMenu(true)",
+            gallery: "showMenu(false); document.getElementById('gallery-dialog').showModal()",
+            settings: "document.getElementById('gallery-dialog').close(); showPage('Appearance'); document.getElementById('settings-dialog').showModal()",
+            onboarding: "document.getElementById('settings-dialog').close(); setWelcomeStep(0); document.getElementById('welcome-dialog').showModal()"
+        };
+        for (const [name, action] of Object.entries(surfaces)) {
+            await evaluate(action);
+            const image = await call("Page.captureScreenshot", { format: "png", fromSurface: true });
+            await writeFile(join(screenshots, "tinyseasons-phase3-" + name + ".png"), Buffer.from(image.data, "base64"));
+        }
+    }
+    assert.deepEqual(errors, []);
+    console.log("Preview smoke test passed: 15 textures, animation, desktop modes, presentation, reduced motion, popover, settings, gallery, pause and onboarding.");
+} finally {
+    socket?.close();
+    if (child.pid && child.exitCode === null) {
+        child.kill();
+        await Promise.race([new Promise(done => child.once("exit", done)), delay(2000)]);
+    }
+    if (dirname(resolve(profile)) === temporaryRoot) {
+        await rm(profile, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 });
+    }
+}
