@@ -116,7 +116,7 @@ struct SettingsView: View {
             Section("Startup") {
                 Toggle("Launch at login", isOn: Binding(
                     get: { model.loginStatus == .enabled || model.loginStatus == .requiresApproval },
-                    set: model.setLogin
+                    set: { enabled in model.setLogin(enabled) }
                 )).disabled(model.loginStatus == .notFound)
                 if model.loginStatus == .requiresApproval {
                     Button("Review approval in Login Items") { SMAppService.openSystemSettingsLoginItems() }
@@ -208,12 +208,14 @@ struct SettingsView: View {
 
     private func percentSlider(_ title: String, value: Binding<Double>, range: ClosedRange<Double> = 0...1) -> some View {
         Slider(value: value, in: range, step: 0.01) {
-            Text(title)
-        } minimumValueLabel: {
-            EmptyView()
-        } maximumValueLabel: {
-            Text(value.wrappedValue, format: .percent.precision(.fractionLength(0)))
-                .monospacedDigit().foregroundStyle(.secondary)
+            HStack {
+                Text(title)
+                Text(value.wrappedValue, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
         }
+        .accessibilityValue(Text(value.wrappedValue, format: .percent.precision(.fractionLength(0))))
     }
 }
