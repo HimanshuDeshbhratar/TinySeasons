@@ -7,6 +7,24 @@ import TinySeasonsCore
 final class OverlayManager {
     private var windows: [CGDirectDisplayID: DesktopWindow] = [:]
 
+    func react(atScreenPoint point: CGPoint) {
+        guard let window = windows.values.first(where: { $0.frame.contains(point) }),
+              window.isVisible else { return }
+        let desktopPoint = CGPoint(x: point.x, y: CGDisplayBounds(CGMainDisplayID()).height - point.y)
+        guard let visible = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                       kCGNullWindowID) as? [[String: Any]] else { return }
+        // Only react on the desktop. An ordinary window or a menu at the click location owns the click.
+        for entry in visible {
+            guard let layer = entry[kCGWindowLayer as String] as? Int, layer >= 0,
+                  let number = entry[kCGWindowNumber as String] as? Int, number != window.windowNumber,
+                  let bounds = entry[kCGWindowBounds as String] as? [String: CGFloat],
+                  let x = bounds["X"], let y = bounds["Y"],
+                  let width = bounds["Width"], let height = bounds["Height"] else { continue }
+            if CGRect(x: x, y: y, width: width, height: height).contains(desktopPoint) { return }
+        }
+        window.react(at: CGPoint(x: point.x - window.frame.minX, y: point.y - window.frame.minY))
+    }
+
     func update(policy: SnowfallPolicy, christmas: ChristmasOptions, preferences: DesktopPreferences, theme: ThemeDescriptor) {
         guard let makeScene = theme.makeScene, policy.canAnimate && (christmas.hasIndependentContent || (policy.isVisible && christmas.features.contains(.snowfall))) else {
             for window in windows.values { window.orderOut(nil) }
@@ -67,6 +85,8 @@ private final class DesktopWindow: NSWindow {
         contentView = renderer
         renderer.presentScene(snow)
     }
+
+    func react(at point: CGPoint) { theme.react(at: point) }
 
     func update(frame: NSRect, policy: SnowfallPolicy, christmas: ChristmasOptions, preferences: DesktopPreferences) {
         if self.frame != frame { setFrame(frame, display: true) }

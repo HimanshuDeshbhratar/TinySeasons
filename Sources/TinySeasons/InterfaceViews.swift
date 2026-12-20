@@ -13,6 +13,7 @@ struct BrandIcon: View {
             }
         }
         .frame(width: size, height: size)
+        .shadow(color: .indigo.opacity(0.26), radius: size * 0.10, y: size * 0.06)
         .accessibilityHidden(true)
     }
 }
@@ -24,6 +25,9 @@ struct ThemeArtwork: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             LinearGradient(colors: theme.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [.white.opacity(0.36), .clear], center: .topLeading,
+                           startRadius: 4, endRadius: 155)
+            LinearGradient(colors: [.black.opacity(0.09), .black.opacity(0.39)], startPoint: .topTrailing, endPoint: .bottomLeading)
             if theme.id == "christmas" {
                 HStack(alignment: .bottom, spacing: 4) {
                     sprite("tree", height: 78)
@@ -31,6 +35,7 @@ struct ThemeArtwork: View {
                     sprite("penguin", height: 34)
                 }
                 .padding(.bottom, 6)
+                .shadow(color: .black.opacity(0.35), radius: 5, x: 2, y: 4)
             } else {
                 Image(systemName: theme.symbol)
                     .font(.system(size: 31, weight: .light))
@@ -39,6 +44,12 @@ struct ThemeArtwork: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(0.52), .white.opacity(0.08)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                .allowsHitTesting(false)
+        }
         .accessibilityHidden(true)
     }
 
@@ -76,7 +87,7 @@ struct ThemeGallery: View {
                         }
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .background { GlossSurface(radius: 16, highlighted: theme.id == model.activeTheme.id) }
                     }
                 }
             }
@@ -141,7 +152,8 @@ struct StatusPopover: View {
             }
         }
         .padding(14)
-        .frame(width: 330)
+        .frame(width: 344)
+        .background { GlossSurface(radius: 16) }
     }
 
     private func quickSlider(_ title: String, value: Binding<Double>) -> some View {
@@ -161,9 +173,10 @@ struct StatusPopover: View {
             VStack(spacing: 4) {
                 Image(systemName: icon)
                 Text(title).font(.caption2)
-            }.frame(maxWidth: .infinity)
+            }.frame(maxWidth: .infinity, minHeight: 33)
         }
         .toggleStyle(.button)
+        .tint(Color(red: 0.29, green: 0.17, blue: 0.47))
     }
 }
 
@@ -202,5 +215,30 @@ struct WelcomeView: View {
         }
         .padding(28)
         .frame(width: 460, height: 440)
+        .background { GlossSurface(radius: 0, highlighted: true) }
+    }
+}
+
+struct GlossSurface: View {
+    var radius: CGFloat
+    var highlighted = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        shape
+            .fill(.regularMaterial)
+            .overlay {
+                shape.fill(LinearGradient(colors: [.white.opacity(0.13),
+                    highlighted ? .indigo.opacity(0.14) : .clear, .clear],
+                    startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .overlay {
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.28),
+                    highlighted ? .indigo.opacity(0.48) : .primary.opacity(0.10)],
+                    startPoint: .top, endPoint: .bottom))
+            }
+            .shadow(color: .black.opacity(0.12), radius: 7, y: 4)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

@@ -10,9 +10,11 @@ final class DesktopPreferencesTests: XCTestCase {
         let settings = SettingsManager(defaults: defaults)
         settings.intensity = 0.8
         XCTAssertEqual(settings.desktop, DesktopPreferences())
+        XCTAssertEqual(settings.sceneLook, .vivid)
         XCTAssertFalse(settings.completedWelcome)
         XCTAssertEqual(settings.activeThemeID, "christmas")
 
+        settings.sceneLook = .soft
         settings.completedWelcome = true
         settings.desktop.displayMode = .floating
         settings.desktop.displays = .primary
@@ -32,6 +34,7 @@ final class DesktopPreferencesTests: XCTestCase {
         XCTAssertEqual(restored.desktop.speed, 0.5)
         restored.lowPower = true
         let policy = SnowfallPolicy(settings: restored, reduceMotion: false, displaySleeping: false)
+        XCTAssertEqual(policy.look, .soft)
         XCTAssertEqual(policy.framesPerSecond, 24)
         XCTAssertEqual(policy.density, 0.2, accuracy: 0.0001)
 

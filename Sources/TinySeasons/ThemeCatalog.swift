@@ -4,6 +4,7 @@ import TinySeasonsCore
 
 @MainActor
 protocol ConfigurableSceneTheme: SceneTheme {
+    func react(at point: CGPoint)
     func configure(_ options: ChristmasOptions, lowPower: Bool, preferences: DesktopPreferences)
 }
 
@@ -30,7 +31,7 @@ enum ThemeCatalog {
         ThemeDescriptor(id: "summer", title: "Summer", description: "Long evenings and golden light.", symbol: "sun.max.fill", colors: [.orange, .yellow]),
         ThemeDescriptor(id: "autumn", title: "Autumn", description: "Amber leaves on a gentle breeze.", symbol: "leaf.fill", colors: [.brown, .orange]),
         ThemeDescriptor(id: "halloween", title: "Halloween", description: "A moonlit evening of little surprises.", symbol: "moon.stars.fill", colors: [.purple, .indigo]),
-        ThemeDescriptor(id: "valentine", title: "Valentine's Day", description: "A soft blush and small gestures.", symbol: "heart.fill", colors: [.pink, .red]),
+        ThemeDescriptor(id: "valentine", title: "Valentine's Day", description: "A soft blush and small gestures.", symbol: "heart.fill", colors: [Color(red: 0.37, green: 0.04, blue: 0.13), Color(red: 0.63, green: 0.12, blue: 0.25)]),
         ThemeDescriptor(id: "diwali", title: "Diwali", description: "Lamplight and warm festive colour.", symbol: "flame.fill", colors: [.orange, .pink]),
         ThemeDescriptor(id: "holi", title: "Holi", description: "Playful clouds of spring colour.", symbol: "paintpalette.fill", colors: [.purple, .pink])
     ]

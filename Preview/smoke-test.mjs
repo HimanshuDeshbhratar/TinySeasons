@@ -72,7 +72,7 @@ try {
     await call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     await call("Page.navigate", { url: new URL("./index.html", import.meta.url).href });
     await until(() => evaluate('document.querySelector("canvas")?.dataset.ready === "true"'));
-    assert.equal(await evaluate("Object.keys(sprites).length"), 15);
+    assert.equal(await evaluate("Object.keys(sprites).length"), 19);
     assert.equal(await evaluate("paused"), true);
     assert.equal(await evaluate(`(() => {
         let draws = 0;
@@ -146,6 +146,49 @@ try {
     assert.equal(await evaluate(`document.getElementById("welcome-next").click();
         document.getElementById("welcome-dialog").open`), false);
 
+    assert.equal(await evaluate(`wallpaper.value = "cinematic"; updateDesktop();
+        sceneLook.value = "soft"; rerender();
+        const cinemaState = desktop.dataset.wallpaper + ":" + snowBrightness[sceneLook.value];
+        sceneLook.value = "vivid"; wallpaper.value = "bright"; updateDesktop(); cinemaState`), "cinematic:0.72");
+
+    assert.deepEqual(await evaluate(`(() => {
+        if (paused) pause.click();
+        cancelAnimationFrame(animationFrame);
+        const click = name => {
+            const item = targets.get(name);
+            const box = canvas.getBoundingClientRect();
+            canvas.dispatchEvent(new MouseEvent("click", { clientX: box.left + item.x, clientY: box.top + item.y }));
+        };
+        clock = 10;
+        actors.clear();
+        render(0);
+        click("snowman");
+        const collapsed = collapseTime === 10;
+        clock = 11;
+        render(0);
+        const stayedCollapsed = !targets.has("snowman");
+        clock = 14;
+        actors.set("penguins", {start: 10, direction: 1});
+        render(0);
+        click("penguin");
+        const penguinJump = actors.get("penguins").reaction === 14;
+        actors.set("presents", {start: 10.8, anchor: 0.57});
+        render(0);
+        click("present");
+        const unwrapped = !actors.has("presents") && !giftMessage.hidden && giftIdeas.includes(giftMessage.textContent);
+        click("tree-left");
+        const treeLit = treeWaves.get("tree-left") === 14;
+        document.getElementById("santa").checked = true;
+        actors.set("santa", {start: 10.5, direction: 1});
+        render(0);
+        const random = Math.random;
+        Math.random = () => 0.1;
+        try { click("santa"); } finally { Math.random = random; }
+        const waved = actors.get("santa").wave === 14;
+        const bonus = actors.get("presents").origin > 0;
+        return [collapsed, stayedCollapsed, targets.has("snowman"), penguinJump, unwrapped, treeLit, waved, bonus];
+    })()`), [true, true, true, true, true, true, true, true]);
+
     const screenshots = process.argv[3];
     if (screenshots) {
         await evaluate(`paused = true; updatePlayback(); clock = 8.2; quality.value = "full";
@@ -156,7 +199,7 @@ try {
             document.getElementById("santa").checked = true;
             document.getElementById("accumulation").checked = true; settled = 0.76;
             intensity.value = "55"; intensity.dispatchEvent(new Event("input"));`);
-        for (const mode of ["bright", "dark", "neutral", "checker"]) {
+        for (const mode of ["bright", "dark", "neutral", "checker", "cinematic"]) {
             await evaluate(`wallpaper.value = "${mode}"; asset.value = "tree";
                 if (document.documentElement.classList.contains("light") !== ("${mode}" !== "dark")) appearance.click();
                 document.getElementById("show-window").checked = "${mode}" === "bright";
@@ -178,7 +221,7 @@ try {
         }
     }
     assert.deepEqual(errors, []);
-    console.log("Preview smoke test passed: 15 textures, animation, desktop modes, presentation, reduced motion, popover, settings, gallery, pause and onboarding.");
+    console.log("Preview smoke test passed: 19 textures and interactive tree, Santa, snowman, penguin and presents, animation, desktop modes, presentation, reduced motion, popover, settings, gallery, pause and onboarding.");
 } finally {
     socket?.close();
     if (child.pid && child.exitCode === null) {

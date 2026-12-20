@@ -87,11 +87,48 @@ final class SnowfallScene: SKScene {
             emitter.position = CGPoint(x: size.width / 2, y: size.height + 15)
             emitter.particlePositionRange = CGVector(dx: size.width + 220, dy: 8)
             emitter.particleLifetime = min(34, (size.height + 50) / (speeds[index] * 0.8))
-            emitter.particleBirthRate = CGFloat(rate * fractions[index])
+            let crystal = policy.look == .vivid && index == 2
+            emitter.particleTexture = crystal ? Self.makeCrystalTexture() : Self.makeSnowTexture()
+            emitter.particleAlpha = min(0.95, (0.32 + CGFloat(index) * 0.2) * CGFloat(policy.look.snowBrightness))
+            emitter.particleScale = crystal ? 0.47 : 0.11 + CGFloat(index) * 0.12
+            emitter.particleRotationRange = crystal ? .pi : 0
+            emitter.particleRotationSpeed = crystal ? 0.28 : 0
+            emitter.particleBirthRate = CGFloat(rate * fractions[index] * (crystal ? 0.5 : 1))
         }
     }
 
     private static var snowTexture: SKTexture?
+    private static var crystalTexture: SKTexture?
+
+    private static func makeCrystalTexture() -> SKTexture {
+        if let crystalTexture { return crystalTexture }
+        let image = NSImage(size: NSSize(width: 36, height: 36), flipped: false) { _ in
+            let path = NSBezierPath()
+            path.lineCapStyle = .round
+            for index in 0..<6 {
+                let angle = CGFloat(index) * .pi / 3
+                let center = CGPoint(x: 18, y: 18)
+                let tip = CGPoint(x: center.x + cos(angle) * 14, y: center.y + sin(angle) * 14)
+                path.move(to: center)
+                path.line(to: tip)
+                for side in [-1.0, 1.0] as [CGFloat] {
+                    let branchAngle = angle + side * 2.4
+                    path.move(to: CGPoint(x: center.x + cos(angle) * 10, y: center.y + sin(angle) * 10))
+                    path.line(to: CGPoint(x: tip.x + cos(branchAngle) * 9, y: tip.y + sin(branchAngle) * 9))
+                }
+            }
+            NSColor.white.withAlphaComponent(0.36).setStroke()
+            path.lineWidth = 3.5
+            path.stroke()
+            NSColor.white.setStroke()
+            path.lineWidth = 1.4
+            path.stroke()
+            return true
+        }
+        let texture = SKTexture(image: image)
+        crystalTexture = texture
+        return texture
+    }
 
     private static func makeSnowTexture() -> SKTexture {
         if let snowTexture { return snowTexture }

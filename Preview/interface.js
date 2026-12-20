@@ -17,14 +17,14 @@ let pauseTimeout;
 
 const catalog = [
     ["Christmas Wonderland", "Snowfall, warm lights and a sleigh in the sky.", "", ""],
-    ["Winter", "Frost and quiet winter skies.", "#6387b6,#6cb7c5", "M2 19 10 5l4 7 3-4 5 11z"],
-    ["Spring", "New leaves and drifting petals.", "#497d6e,#8cb98a", "M12 21V9m0 6C3 15 3 9 3 9c6 0 9 2 9 6zm0-3c0-5 4-7 9-7 0 4-4 7-9 7z"],
-    ["Summer", "Long evenings and golden light.", "#cb7753,#d7aa5d", "M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3m0-16-3 3M7 17l-3 3M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0z"],
-    ["Autumn", "Amber leaves on a gentle breeze.", "#aa645e,#cc975d", "M4 20C3 6 13 3 21 3c0 10-4 17-17 17zm0 0L16 8"],
-    ["Halloween", "A moonlit evening of little surprises.", "#504474,#78619b", "M16 3a9 9 0 1 0 5 13 8 8 0 0 1-5-13z"],
-    ["Valentine's Day", "A soft blush and small gestures.", "#a54d78,#cf8791", "M12 21 4 13C-3 5 8 0 12 7c4-7 15-2 8 6z"],
-    ["Diwali", "Lamplight and warm festive colour.", "#af5360,#e39757", "M3 14h18c-1 4-4 7-9 7s-8-3-9-7zm9-3C7 9 12 3 12 2c4 4 4 6 0 9z"],
-    ["Holi", "Playful clouds of spring colour.", "#6f60a2,#cc839d", "M9 3v12m-6-6h12m3 3v8m-4-4h8"]
+    ["Winter", "Frost and quiet winter skies.", "#182f56,#357783", "M2 19 10 5l4 7 3-4 5 11z"],
+    ["Spring", "New leaves and drifting petals.", "#143f3b,#396a51", "M12 21V9m0 6C3 15 3 9 3 9c6 0 9 2 9 6zm0-3c0-5 4-7 9-7 0 4-4 7-9 7z"],
+    ["Summer", "Long evenings and golden light.", "#81432b,#9d722b", "M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3m0-16-3 3M7 17l-3 3M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0z"],
+    ["Autumn", "Amber leaves on a gentle breeze.", "#652b36,#925739", "M4 20C3 6 13 3 21 3c0 10-4 17-17 17zm0 0L16 8"],
+    ["Halloween", "A moonlit evening of little surprises.", "#23213e,#4b3863", "M16 3a9 9 0 1 0 5 13 8 8 0 0 1-5-13z"],
+    ["Valentine's Day", "A soft blush and small gestures.", "#620c28,#a42543", "M12 21 4 13C-3 5 8 0 12 7c4-7 15-2 8 6z"],
+    ["Diwali", "Lamplight and warm festive colour.", "#6b183d,#a45a31", "M3 14h18c-1 4-4 7-9 7s-8-3-9-7zm9-3C7 9 12 3 12 2c4 4 4 6 0 9z"],
+    ["Holi", "Playful clouds of spring colour.", "#3c326c,#7e3b69", "M9 3v12m-6-6h12m3 3v8m-4-4h8"]
 ];
 
 for (const [index, [title, description, colors, path]] of catalog.entries()) {

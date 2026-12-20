@@ -121,6 +121,96 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         }
     }
 
+    func react(at point: CGPoint) {
+        if let team = visitors.childNode(withName: ChristmasFeature.santa.rawValue), team.alpha > 0.45,
+           let sleigh = team.childNode(withName: "sleigh") as? SKSpriteNode,
+           sleigh.frame.contains(team.convert(point, from: root)) {
+            wave(team, sleigh: sleigh)
+            return
+        }
+        if let present = visitors.childNode(withName: ChristmasFeature.presents.rawValue) as? SKSpriteNode,
+           present.position.y <= 52, present.alpha > 0.45,
+           present.frame.insetBy(dx: -8, dy: -8).contains(point) {
+            unwrap(present)
+            return
+        }
+        if let tree = scenery.children.first(where: { node in
+            node.name == "tree" && node.frame.contains(point)
+        }) {
+            sparkle(tree)
+            return
+        }
+        if let walker = visitors.childNode(withName: ChristmasFeature.penguins.rawValue),
+           let penguin = walker.childNode(withName: "walker") as? SKSpriteNode,
+           penguin.frame.insetBy(dx: -8, dy: -7).contains(walker.convert(point, from: root)),
+           penguin.action(forKey: "reaction") == nil,
+           let face = ChristmasArt.texture("penguin-surprised") {
+            let expression = SKSpriteNode(texture: face, size: penguin.size)
+            expression.anchorPoint = penguin.anchorPoint
+            expression.position = penguin.position
+            expression.setScale(penguin.xScale)
+            expression.zPosition = 1
+            walker.addChild(expression)
+            penguin.alpha = 0
+            expression.run(.sequence([
+                .moveBy(x: 0, y: 25, duration: 0.2), .wait(forDuration: 0.12),
+                .moveBy(x: 0, y: -25, duration: 0.22), .removeFromParent()
+            ]))
+            penguin.run(.sequence([.wait(forDuration: 0.54), .fadeIn(withDuration: 0.1)]), withKey: "reaction")
+            return
+        }
+        guard let snowman = scenery.childNode(withName: "snowman") as? SKSpriteNode,
+              snowman.frame.insetBy(dx: -7, dy: -5).contains(point),
+              snowman.action(forKey: "collapse") == nil else { return }
+        let pile = ChristmasArt.sprite("snowman-pile")
+        pile.anchorPoint = snowman.anchorPoint
+        pile.position = snowman.position
+        pile.setScale(snowman.xScale)
+        pile.zPosition = snowman.zPosition
+        pile.alpha = 0
+        scenery.addChild(pile)
+        for index in 0..<7 {
+            let powder = SKShapeNode(circleOfRadius: CGFloat.random(in: 2...4))
+            powder.fillColor = .white
+            powder.strokeColor = .clear
+            powder.position = CGPoint(x: snowman.position.x, y: snowman.position.y + 26 * characterSize)
+            powder.zPosition = snowman.zPosition + 1
+            scenery.addChild(powder)
+            let drift = CGFloat(index - 3) * CGFloat.random(in: 6...10)
+            powder.run(.sequence([.group([
+                .moveBy(x: drift, y: -24 * characterSize, duration: 0.37),
+                .fadeOut(withDuration: 0.37)
+            ]), .removeFromParent()]))
+        }
+        pile.run(.sequence([.wait(forDuration: 0.18), .fadeIn(withDuration: 0.18),
+                            .wait(forDuration: 3), .fadeOut(withDuration: 0.3), .removeFromParent()]))
+        snowman.run(.sequence([.fadeOut(withDuration: 0.25), .wait(forDuration: 3.1),
+                               .fadeIn(withDuration: 0.42)]), withKey: "collapse")
+    }
+
+    private func unwrap(_ present: SKSpriteNode) {
+        let ideas = ["Make cinnamon cocoa", "Leave a kind note", "Build a winter playlist",
+                     "Send someone a photo", "Fold a paper snowflake", "Take a twinkle-light walk"]
+        let message = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
+        message.text = ideas.randomElement()
+        message.fontSize = 13
+        message.fontColor = .white
+        message.verticalAlignmentMode = .center
+        let width = message.frame.width + 24
+        let badge = SKShapeNode(rectOf: CGSize(width: width, height: 29), cornerRadius: 12)
+        badge.fillColor = NSColor(srgbRed: 0.34, green: 0.027, blue: 0.106, alpha: 0.96)
+        badge.strokeColor = .systemYellow
+        badge.position = CGPoint(x: min(size.width - width / 2, max(width / 2, present.position.x)),
+                                 y: present.position.y + 35)
+        badge.zPosition = 21
+        badge.alpha = 0
+        badge.addChild(message)
+        visitors.addChild(badge)
+        present.removeFromParent()
+        badge.run(.sequence([.fadeIn(withDuration: 0.15), .wait(forDuration: 3.2),
+                             .fadeOut(withDuration: 0.38), .removeFromParent()]))
+    }
+
     private func rebuildScenery() {
         scenery.removeAllChildren()
         guard size.width > 0 else { return }
@@ -133,6 +223,7 @@ final class ChristmasTheme: ConfigurableSceneTheme {
             snowman.anchorPoint = CGPoint(x: 0.5, y: 0)
             snowman.position = CGPoint(x: size.width * 0.26, y: 12)
             snowman.zPosition = 2
+            snowman.name = "snowman"
             snowman.setScale(0.68 * characterSize)
             let lean = SKAction.rotate(toAngle: 0.055, duration: 2.4)
             let recover = SKAction.rotate(toAngle: -0.055, duration: 2.8)
@@ -148,11 +239,69 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         }
     }
 
+    private func sparkle(_ tree: SKNode) {
+        guard tree.action(forKey: "sparkle") == nil else { return }
+        tree.run(.wait(forDuration: 2), withKey: "sparkle")
+        for index in 0..<7 {
+            let light = ChristmasArt.sprite("glow")
+            light.position = CGPoint(x: CGFloat(index.isMultiple(of: 2) ? -1 : 1) * CGFloat(31 - index * 4),
+                                     y: CGFloat(34 + index * 17))
+            light.zPosition = 3
+            light.alpha = 0
+            light.setScale(index == 6 ? 2.3 : 1.3)
+            tree.addChild(light)
+            light.run(.sequence([.wait(forDuration: Double(index) * 0.17), .fadeIn(withDuration: 0.2),
+                                 .fadeOut(withDuration: 0.65), .removeFromParent()]))
+            if index < 5 {
+                let powder = SKShapeNode(circleOfRadius: 2)
+                powder.fillColor = .white
+                powder.strokeColor = .clear
+                powder.position = light.position
+                powder.alpha = 0
+                powder.zPosition = 4
+                tree.addChild(powder)
+                powder.run(.sequence([.wait(forDuration: Double(index) * 0.14),
+                    .fadeIn(withDuration: 0.1),
+                    .group([.moveBy(x: CGFloat(index - 2) * 9, y: -27, duration: 0.56),
+                            .fadeOut(withDuration: 0.56)]), .removeFromParent()]))
+            }
+        }
+    }
+
+    private func wave(_ team: SKNode, sleigh: SKSpriteNode) {
+        guard sleigh.action(forKey: "wave") == nil,
+              let raised = ChristmasArt.texture("sleigh-wave"),
+              let resting = ChristmasArt.texture("sleigh") else { return }
+        sleigh.run(.sequence([.setTexture(raised), .wait(forDuration: 0.32), .setTexture(resting),
+                              .wait(forDuration: 0.12), .setTexture(raised), .wait(forDuration: 0.44),
+                              .setTexture(resting)]), withKey: "wave")
+        for (index, deer) in team.children.filter({ $0.name == "sleigh-reindeer" }).enumerated() {
+            deer.run(.sequence([.wait(forDuration: Double(index) * 0.08),
+                .moveBy(x: 0, y: 11, duration: 0.2), .moveBy(x: 0, y: -11, duration: 0.33)]))
+        }
+        for index in 0..<(lowPower ? 5 : 12) {
+            let spark = ChristmasArt.sprite(index.isMultiple(of: 2) ? "glow" : "crimson-glow")
+            spark.setScale(0.42)
+            spark.position = team.convert(CGPoint(x: -52, y: -10), to: visitors)
+            spark.zPosition = 7
+            visitors.addChild(spark)
+            let delay = Double(index) * 0.018
+            spark.run(.sequence([.wait(forDuration: delay),
+                .group([.moveBy(x: CGFloat(-28 - index * 5), y: CGFloat.random(in: -18...15), duration: 0.58),
+                        .fadeOut(withDuration: 0.58)]), .removeFromParent()]))
+        }
+        if options.features.contains(.presents), Double.random(in: 0..<1) < 0.35 {
+            let x = min(size.width - 25, max(25, team.position.x))
+            dropPresent(from: CGPoint(x: x, y: team.position.y - 15))
+        }
+    }
+
     private func addTree(at x: CGFloat, scale: CGFloat) {
         let tree = ChristmasArt.sprite("tree")
         tree.anchorPoint = CGPoint(x: 0.5, y: 0)
         tree.position = CGPoint(x: x, y: 8)
         tree.setScale(scale)
+        tree.name = "tree"
         scenery.addChild(tree)
         guard options.features.contains(.lights) else { return }
         let points: [CGPoint] = [.init(x: -4, y: 120), .init(x: 9, y: 101), .init(x: -17, y: 84),
@@ -174,9 +323,11 @@ final class ChristmasTheme: ConfigurableSceneTheme {
     private func flySanta() {
         let team = SKNode()
         let sleigh = ChristmasArt.sprite("sleigh")
+        sleigh.name = "sleigh"
         team.addChild(sleigh)
         for index in 0..<3 {
             let deer = ChristmasArt.sprite("reindeer")
+            deer.name = "sleigh-reindeer"
             deer.setScale(0.64)
             deer.position = CGPoint(x: CGFloat(97 + index * 56), y: CGFloat(6 + index * 4))
             let hop: CGFloat = 4 + CGFloat(index)
@@ -220,6 +371,7 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         let character = ChristmasArt.sprite(name)
         character.setScale((feature == .penguins ? 0.53 : 0.61) * characterSize)
         character.anchorPoint = CGPoint(x: 0.5, y: 0)
+        character.name = "walker"
         let step = SKAction.sequence([.rotate(toAngle: 0.10, duration: 0.21),
                                       .rotate(toAngle: -0.10, duration: 0.21)])
         character.run(.repeatForever(step))
@@ -286,10 +438,11 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         ]), .removeFromParent()]))
     }
 
-    private func dropPresent() {
+    private func dropPresent(from origin: CGPoint? = nil) {
+        guard visitors.childNode(withName: ChristmasFeature.presents.rawValue) == nil else { return }
         let gift = ChristmasArt.sprite("present")
         gift.name = ChristmasFeature.presents.rawValue
-        gift.position = CGPoint(x: size.width * CGFloat.random(in: 0.31...0.72), y: size.height + 16)
+        gift.position = origin ?? CGPoint(x: size.width * CGFloat.random(in: 0.31...0.72), y: size.height + 16)
         gift.zPosition = 6
         gift.setScale(0.79)
         visitors.addChild(gift)

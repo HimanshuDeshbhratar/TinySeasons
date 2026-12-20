@@ -1,5 +1,18 @@
 import Foundation
 
+public enum SceneLook: String, CaseIterable {
+    case soft, balanced, vivid
+
+    public var title: String { rawValue.capitalized }
+    public var snowBrightness: Double {
+        switch self {
+        case .soft: return 0.72
+        case .balanced: return 1
+        case .vivid: return 1.3
+        }
+    }
+}
+
 public final class SettingsManager {
     private let defaults: UserDefaults
     private enum Key {
@@ -48,6 +61,11 @@ public final class SettingsManager {
         }
     }
 
+    public var sceneLook: SceneLook {
+        get { defaults.string(forKey: "sceneLook").flatMap(SceneLook.init(rawValue:)) ?? .vivid }
+        set { defaults.set(newValue.rawValue, forKey: "sceneLook") }
+    }
+
     public var desktop: DesktopPreferences {
         get {
             guard let data = defaults.data(forKey: "desktopPreferences"),
@@ -84,11 +102,13 @@ public struct SnowfallPolicy {
     public let density: Double
     public let canAnimate: Bool
     public let lowPower: Bool
+    public let look: SceneLook
 
     public init(settings: SettingsManager, reduceMotion: Bool, displaySleeping: Bool) {
         canAnimate = settings.enabled && !reduceMotion && !displaySleeping
         let desktop = settings.desktop
         lowPower = settings.lowPower
+        look = settings.sceneLook
         isVisible = canAnimate && settings.intensity > 0 && desktop.intensity > 0
         framesPerSecond = min(desktop.frameRate, settings.lowPower ? 30 : 60)
         density = settings.intensity * desktop.intensity * (settings.lowPower ? 0.5 : 1)

@@ -15,7 +15,7 @@
   <div class="layout">
     <section class="preview" aria-label="Animation preview">
       <div id="desktop" data-wallpaper="bright">
-        <canvas id="scene" role="img" aria-label="Christmas animation over a simulated desktop"></canvas>
+        <canvas id="scene" role="img" aria-label="Christmas animation. Click a tree, snowman, penguin, sleigh, or landed present for a surprise"></canvas>
         <div class="menu-bar chrome">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"><path d="M12 2v20M3 7l18 10M3 17 21 7M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>
           <button id="open-menu" type="button" aria-expanded="false" aria-controls="status-panel">TinySeasons</button><span>File</span><span>View</span><span>Window</span><time>Thu Dec 17&nbsp; 9:41 AM</time>
@@ -31,6 +31,7 @@
           <span class="dock-icon music"><svg viewBox="0 0 24 24" fill="none" stroke="white"><path d="M9 17V7l10-2v10M9 17c0 3-6 3-5 0 1-2 4-2 5 0zm10-2c0 3-6 3-5 0 1-2 4-2 5 0z"/></svg></span>
           <span class="dock-icon snow"><svg viewBox="0 0 24 24" fill="none" stroke="white"><path d="M12 3v18M4 7l16 10M4 17 20 7"/><circle cx="12" cy="12" r="7" stroke-opacity=".4"/></svg></span>
         </div>
+        <output id="gift-message" role="status" hidden></output>
         <button id="leave" type="button" hidden>Exit presentation</button>
       </div>
       <div class="toolbar">
@@ -46,12 +47,15 @@
     </section>
     <aside aria-label="Preview controls">
       <label class="select" for="wallpaper">Backdrop
-        <select id="wallpaper"><option value="bright">Bloom</option><option value="dark">Midnight</option><option value="neutral">Linen</option><option value="checker">Checkerboard</option></select>
+        <select id="wallpaper"><option value="bright">Bloom</option><option value="cinematic">Cinematic winter</option><option value="dark">Midnight</option><option value="neutral">Linen</option><option value="checker">Checkerboard</option></select>
       </label>
       <label id="inspector" class="select" hidden>Inspect
         <select id="asset"><option value="">Scene</option><option value="snowman">Snowman</option><option value="tree">Tree</option><option value="penguin">Penguin</option><option value="reindeer">Reindeer</option><option value="sleigh">Santa</option><option value="present">Present</option><option value="star">Star</option></select>
       </label>
       <label id="window-control" class="control"><input id="show-window" type="checkbox"> Show sample window</label>
+      <label class="select" for="scene-look">Visual preset
+        <select id="scene-look"><option value="soft">Soft</option><option value="balanced">Balanced</option><option value="vivid" selected>Vivid</option></select>
+      </label>
       <label class="select" for="quality">Animation quality
         <select id="quality"><option value="full">Full</option><option value="low">Low power</option></select>
       </label>

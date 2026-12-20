@@ -18,6 +18,10 @@ final class SettingsModel: ObservableObject {
         didSet { settings.christmas = christmas; onChange() }
     }
 
+    @Published var sceneLook: SceneLook {
+        didSet { settings.sceneLook = sceneLook; onChange() }
+    }
+
     @Published var desktop: DesktopPreferences {
         didSet { settings.desktop = desktop; onChange() }
     }
@@ -65,6 +69,7 @@ final class SettingsModel: ObservableObject {
         lowPower = settings.lowPower
         christmas = settings.christmas
         desktop = settings.desktop
+        sceneLook = settings.sceneLook
         activeThemeID = ThemeCatalog.active(id: settings.activeThemeID).id
     }
 }
@@ -107,6 +112,8 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .navigationTitle((page ?? .general).rawValue)
+            .tint(.indigo)
+            .background { GlossSurface(radius: 0) }
         }
         .frame(minWidth: 660, minHeight: 460)
     }
@@ -145,6 +152,14 @@ struct SettingsView: View {
                 Picker("Appearance", selection: $model.desktop.appearance) {
                     ForEach(InterfaceAppearance.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }
+            }
+            Section("Scene") {
+                Picker("Visual preset", selection: $model.sceneLook) {
+                    ForEach(SceneLook.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Text("Vivid adds bright crystal flakes in the foreground. Soft lowers snow brightness.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Section("Animation") {
                 percentSlider("Character size", value: $model.desktop.characterSize, range: 0.6...1.5)

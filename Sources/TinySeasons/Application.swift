@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var galleryWindow: NSWindow?
     private var welcomeWindow: NSWindow?
     private var pauseTimer: Timer?
+    private var desktopClickMonitor: Any?
     private var displaySleeping = false
     private var sessionInactive = false
     private var currentAppearance: InterfaceAppearance?
@@ -53,11 +54,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(environmentChanged(_:)), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         refresh()
         if !settings.completedWelcome { openWelcome() }
+        desktopClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
+            Task { @MainActor in self?.overlays.react(atScreenPoint: NSEvent.mouseLocation) }
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) { model.refreshLoginStatus() }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if let desktopClickMonitor { NSEvent.removeMonitor(desktopClickMonitor) }
         pauseTimer?.invalidate()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         NotificationCenter.default.removeObserver(self)
