@@ -21,14 +21,15 @@ public enum ChristmasFeature: String, CaseIterable {
 
 public struct ChristmasOptions: Equatable {
     public static let defaultFeatures = Set(ChristmasFeature.allCases.filter { $0 != .accumulation })
+    public static let defaultSantaInterval = 30.0
     public var features: Set<ChristmasFeature>
     public var santaInterval: Double
     public var eventInterval: Double
 
     public init(features: Set<ChristmasFeature> = ChristmasOptions.defaultFeatures,
-                santaInterval: Double = 90, eventInterval: Double = 48) {
+                santaInterval: Double = ChristmasOptions.defaultSantaInterval, eventInterval: Double = 48) {
         self.features = features
-        self.santaInterval = Self.interval(santaInterval, fallback: 90)
+        self.santaInterval = Self.interval(santaInterval, fallback: Self.defaultSantaInterval)
         self.eventInterval = Self.interval(eventInterval, fallback: 48)
     }
 

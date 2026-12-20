@@ -10,12 +10,13 @@ public struct RandomEventClock {
     public mutating func isDue(
         at time: TimeInterval,
         interval: TimeInterval,
+        firstInterval: TimeInterval? = nil,
         sample: () -> Double
     ) -> Bool {
         if let deadline, time < deadline { return false }
         let started = deadline != nil
         let jitter = 0.65 + min(1, max(0, sample())) * 0.7
-        deadline = time + interval * jitter
+        deadline = time + (started ? interval : firstInterval ?? interval) * jitter
         return started
     }
 }

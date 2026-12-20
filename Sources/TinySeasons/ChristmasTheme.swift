@@ -99,7 +99,7 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         guard activity > 0 else { return }
         let slowdown = (lowPower ? 1.6 : 1.0) / max(0.2, activity)
         if options.features.contains(.santa),
-           santaClock.isDue(at: time, interval: options.santaInterval * slowdown, sample: Self.sample) {
+           santaClock.isDue(at: time, interval: options.santaInterval * slowdown, firstInterval: 8, sample: Self.sample) {
             flySanta()
         }
         let eventOptions = [ChristmasFeature.stars, .presents].filter { options.features.contains($0) }

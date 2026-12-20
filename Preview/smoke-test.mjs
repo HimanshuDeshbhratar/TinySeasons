@@ -109,6 +109,11 @@ try {
     assert.equal(await evaluate(`quality.value = "low"; quality.dispatchEvent(new Event("change")); quality.value`), "low");
 
     assert.equal(await evaluate(`menuButton.click(); !panel.hidden && menuButton.ariaExpanded === "true"`), true);
+    assert.equal(await evaluate(`panel.querySelector('[data-feature="accumulation"]').click();
+        document.getElementById("accumulation").checked`), true);
+    assert.equal(await evaluate(`const snow = panel.querySelector('[data-pref="snow"]');
+        snow.value = "40"; snow.dispatchEvent(new Event("input", { bubbles: true }));
+        intensity.value`), "40");
     assert.equal(await evaluate(`panel.querySelector('[data-feature-button="snowmen"]').click();
         !document.getElementById("snowmen").checked`), true);
     await evaluate(`panel.querySelector('[data-feature-button="snowmen"]').click()`);

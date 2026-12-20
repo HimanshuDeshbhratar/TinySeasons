@@ -119,7 +119,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openWelcome: { [weak self] in self?.openWelcome() },
             quit: { NSApp.terminate(nil) }
         ))
+        NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
     }
 
     private func setPause(_ duration: TimeInterval?) {

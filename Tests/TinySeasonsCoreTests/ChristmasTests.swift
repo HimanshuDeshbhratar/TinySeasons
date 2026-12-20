@@ -22,8 +22,17 @@ final class ChristmasTests: XCTestCase {
         XCTAssertFalse(ChristmasOptions(features: [.snowfall, .lights]).hasIndependentContent)
         XCTAssertTrue(ChristmasOptions(features: [.trees]).hasIndependentContent)
         let options = ChristmasOptions(santaInterval: .infinity, eventInterval: .nan)
-        XCTAssertEqual(options.santaInterval, 90)
+        XCTAssertEqual(options.santaInterval, 30)
         XCTAssertEqual(options.eventInterval, 48)
+    }
+
+    func testFirstPassUsesShorterDelayThanRepeats() {
+        var clock = RandomEventClock()
+        XCTAssertFalse(clock.isDue(at: 0, interval: 30, firstInterval: 8) { 0.5 })
+        XCTAssertFalse(clock.isDue(at: 7, interval: 30, firstInterval: 8) { 0.5 })
+        XCTAssertTrue(clock.isDue(at: 8, interval: 30, firstInterval: 8) { 0.5 })
+        XCTAssertFalse(clock.isDue(at: 37, interval: 30, firstInterval: 8) { 0.5 })
+        XCTAssertTrue(clock.isDue(at: 38, interval: 30, firstInterval: 8) { 0.5 })
     }
 
     func testClockJitterResetAndLongPause() {

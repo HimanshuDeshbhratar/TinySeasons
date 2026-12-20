@@ -35,7 +35,7 @@ public final class SettingsManager {
                 ?? ChristmasOptions.defaultFeatures
             return ChristmasOptions(
                 features: features,
-                santaInterval: defaults.object(forKey: "christmas.santaInterval") as? Double ?? 90,
+                santaInterval: defaults.object(forKey: "christmas.santaInterval") as? Double ?? ChristmasOptions.defaultSantaInterval,
                 eventInterval: defaults.object(forKey: "christmas.eventInterval") as? Double ?? 48
             )
         }

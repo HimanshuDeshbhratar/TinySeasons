@@ -116,7 +116,9 @@ struct StatusPopover: View {
             }
             Divider()
             Toggle("Animations", isOn: $model.enabled).toggleStyle(.switch)
-            Slider(value: $model.desktop.intensity, in: 0...1) { Text("Animation intensity") }
+            quickSlider("Animation intensity", value: $model.desktop.intensity)
+            quickSlider("Snowfall intensity", value: $model.intensity)
+            Toggle("Snow accumulation", isOn: model.feature(.accumulation))
             HStack(spacing: 5) {
                 character(.santa, "sparkles", "Santa")
                 character(.snowmen, "snowflake", "Snowmen")
@@ -140,6 +142,18 @@ struct StatusPopover: View {
         }
         .padding(14)
         .frame(width: 330)
+    }
+
+    private func quickSlider(_ title: String, value: Binding<Double>) -> some View {
+        Slider(value: value, in: 0...1) {
+            HStack {
+                Text(title)
+                Text(value.wrappedValue, format: .percent.precision(.fractionLength(0)))
+                    .monospacedDigit().foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityValue(Text(value.wrappedValue, format: .percent.precision(.fractionLength(0))))
     }
 
     private func character(_ feature: ChristmasFeature, _ icon: String, _ title: String) -> some View {
