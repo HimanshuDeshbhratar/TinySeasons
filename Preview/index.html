@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TinySeasons | Christmas Wonderland</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="seasons.js"></script>
 <script defer src="preview.js"></script>
 <script defer src="interface.js"></script>
 </head>
 <body>
 <main>
-  <header><div><p>TinySeasons</p><h1>Christmas Wonderland</h1></div>
+  <header><div><p>TinySeasons</p><h1 id="preview-title">Christmas Wonderland</h1></div>
     <div class="header-actions"><button type="button" data-open="welcome">Preview onboarding</button><button id="appearance" type="button" aria-pressed="false">Light appearance</button></div></header>
   <div class="layout">
     <section class="preview" aria-label="Animation preview">
@@ -37,6 +38,7 @@
       <div class="toolbar">
         <button id="present" type="button">Present full screen</button>
         <button id="pause" type="button" aria-pressed="false">Pause</button>
+        <button id="season-action" type="button" hidden>Greet character</button>
         <button data-play="santa" type="button">Fly Santa</button>
         <button data-play="penguins" type="button">Walk penguin</button>
         <button data-play="reindeer" type="button">Walk reindeer</button>
@@ -46,6 +48,9 @@
       <p id="status" role="status" hidden></p>
     </section>
     <aside aria-label="Preview controls">
+      <label class="select" for="season-preview">Season preview
+        <select id="season-preview"><option value="christmas">Christmas</option><option value="winter">Winter</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option></select>
+      </label>
       <label class="select" for="wallpaper">Backdrop
         <select id="wallpaper"><option value="bright">Bloom</option><option value="cinematic">Cinematic winter</option><option value="dark">Midnight</option><option value="neutral">Linen</option><option value="checker">Checkerboard</option></select>
       </label>
@@ -73,7 +78,12 @@
         <label><input id="stars" type="checkbox" checked> Shooting stars</label>
         <label><input id="presents" type="checkbox" checked> Christmas presents</label>
       </fieldset>
-      <label class="select">Event pace
+      <fieldset id="season-elements" hidden><legend>Scene elements</legend>
+        <label><input id="season-foliage" type="checkbox" checked> Trees and decorations</label>
+        <label><input id="season-mascot" type="checkbox" checked> Seasonal character</label>
+        <label><input id="season-effects" type="checkbox" checked> Ambient effects</label>
+      </fieldset>
+      <label id="event-pace-control" class="select">Event pace
         <select id="pace"><option value="1">Preview</option><option value="4">Slow</option></select>
       </label>
     </aside>
@@ -83,12 +93,13 @@
   <div class="brand-row"><img src="../Sources/TinySeasons/Branding/app-icon.png" alt=""><strong>TinySeasons</strong>
     <button type="button" data-open="settings">Settings</button></div>
   <div class="theme-art christmas-art" aria-hidden="true"></div>
-  <div class="theme-name"><strong>Christmas Wonderland</strong><span>Active</span></div>
+  <div class="theme-name"><strong id="active-preview-name">Christmas Wonderland</strong><span>Active</span></div>
   <label class="setting-row">Animations <input type="checkbox" data-pref="enabled" checked></label>
   <label class="setting-row">Animation intensity <input type="range" data-pref="activity" min="0" max="100" value="100"></label>
-  <label class="setting-row">Snowfall intensity <input type="range" data-pref="snow" min="0" max="100"></label>
-  <label class="setting-row">Snow accumulation <input type="checkbox" data-feature="accumulation"></label>
+  <label class="setting-row"><span id="quick-effect-label">Snowfall intensity</span> <input type="range" data-pref="snow" min="0" max="100"></label>
+  <label id="quick-accumulation" class="setting-row">Snow accumulation <input type="checkbox" data-feature="accumulation"></label>
   <div id="quick-characters" class="quick-characters"></div>
+  <div id="quick-season" hidden></div>
   <div class="panel-actions"><select id="pause-choice" aria-label="Pause animations">
       <option value="">Pause</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="0">Resume now</option>
     </select>

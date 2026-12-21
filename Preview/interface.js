@@ -30,10 +30,40 @@ const catalog = [
 for (const [index, [title, description, colors, path]] of catalog.entries()) {
     const card = document.createElement("article");
     card.className = "theme-card";
+    if (index < 5) card.dataset.seasonId = index ? title.toLowerCase() : "christmas";
     card.innerHTML = (index === 0 ? '<div class="theme-art christmas-art" aria-hidden="true"></div>' :
         '<div class="theme-art" aria-hidden="true" style="background:linear-gradient(135deg,' + colors + ')">' +
         '<svg class="theme-symbol" viewBox="0 0 24 24"><path d="' + path + '"/></svg></div>') +
         '<h3>' + title + '</h3><p>' + description + '</p><small>' + (index ? "Coming Soon" : "Active") + "</small>";
+    if (index >= 1 && index <= 4) {
+        const thumbnail = card.querySelector(".theme-art");
+        thumbnail.classList.add("season-thumbnail");
+        const mascot = document.createElement("img");
+        mascot.src = "./SeasonArt/" + title.toLowerCase() + "-friend.png";
+        mascot.alt = "";
+        thumbnail.replaceChildren(mascot);
+        const preview = document.createElement("button");
+        preview.type = "button";
+        preview.className = "season-card-action";
+        preview.textContent = "Preview " + title;
+        preview.onclick = () => {
+            document.getElementById("gallery-dialog").close();
+            seasonPreview.value = title.toLowerCase();
+            seasonPreview.dispatchEvent(new Event("change"));
+        };
+        card.append(preview);
+    } else if (index === 0) {
+        const preview = document.createElement("button");
+        preview.type = "button";
+        preview.className = "season-card-action";
+        preview.textContent = "Preview Christmas";
+        preview.onclick = () => {
+            document.getElementById("gallery-dialog").close();
+            seasonPreview.value = "christmas";
+            seasonPreview.dispatchEvent(new Event("change"));
+        };
+        card.append(preview);
+    }
     document.getElementById("theme-grid").append(card);
 }
 
@@ -81,6 +111,45 @@ const slider = (label, key, min, max) => '<label class="setting-row">' + label +
 const selection = (label, key, items) => '<label class="setting-row">' + label +
     '<select data-pref="' + key + '">' + items.map(([value, name]) => '<option value="' + value + '">' + name + '</option>').join("") + '</select></label>';
 const feature = (label, key) => '<label class="setting-row">' + label + '<input type="checkbox" data-feature="' + key + '"></label>';
+const seasonFeatures = () => [
+    ["season-foliage", "Trees and decorations"],
+    ["season-mascot", seasonNames[seasonPreview.value]],
+    ["season-effects", "Ambient effects"]
+].map(([key, label]) => feature(label, key)).join("");
+
+function updateSeasonInterface() {
+    const season = seasonPreview.value;
+    const christmas = season === "christmas";
+    const art = panel.querySelector(".theme-art");
+    art.classList.toggle("christmas-art", christmas);
+    art.classList.toggle("season-thumbnail", !christmas);
+    art.replaceChildren();
+    art.style.backgroundImage = christmas ? "" :
+        'linear-gradient(0deg, #12203644, transparent), url("./SeasonArt/' + season + '-landscape.webp")';
+    if (!christmas) {
+        const mascot = document.createElement("img");
+        mascot.src = "./SeasonArt/" + season + "-friend.png";
+        mascot.alt = "";
+        art.append(mascot);
+    }
+    document.getElementById("active-preview-name").textContent = document.getElementById("preview-title").textContent;
+    document.getElementById("quick-effect-label").textContent = christmas ? "Snowfall intensity" : "Effect intensity";
+    document.getElementById("quick-characters").hidden = !christmas;
+    document.getElementById("quick-accumulation").hidden = !christmas;
+    const quick = document.getElementById("quick-season");
+    quick.hidden = christmas;
+    quick.innerHTML = christmas ? "" : seasonFeatures();
+    for (const card of document.querySelectorAll("[data-season-id]")) {
+        const active = card.dataset.seasonId === season;
+        card.classList.toggle("active-theme-card", active);
+        card.querySelector("small").textContent = active ? "Active preview" :
+            card.dataset.seasonId === "christmas" ? "Available" : "Coming Soon on macOS";
+        card.querySelector(".season-card-action").hidden = active;
+    }
+    showPage(page);
+    if (!panel.hidden) showMenu(true);
+}
+
 const pages = {
     General: () => '<h3>Startup</h3><div class="setting-row">Launch at login <small>macOS app only</small></div>' +
         checkbox("Enable animations", "enabled") + '<div class="setting-row">Automatic theme switching <small>Coming Soon</small></div>' +
@@ -88,11 +157,12 @@ const pages = {
         '<div class="setting-row">Multiple displays <small>macOS app only</small></div>',
     Appearance: () => '<h3>Interface</h3>' + selection("Appearance", "appearance", [["system", "System"], ["light", "Light"], ["dark", "Dark"]]) +
         '<h3>Animation</h3>' + slider("Character size", "size", 60, 150) + slider("Animation intensity", "activity", 0, 100) +
-        slider("Snowfall intensity", "snow", 0, 100) + slider("Animation speed", "speed", 50, 150) +
-        '<h3>Characters and decorations</h3>' + Object.entries(characterNames).map(([key, name]) => feature(name, key)).join("") +
+        slider(seasonPreview.value === "christmas" ? "Snowfall intensity" : "Effect intensity", "snow", 0, 100) +
+        slider("Animation speed", "speed", 50, 150) + '<h3>Characters and decorations</h3>' +
+        (seasonPreview.value === "christmas" ? Object.entries(characterNames).map(([key, name]) => feature(name, key)).join("") +
         feature("Christmas trees", "trees") + feature("Twinkling lights", "lights") + feature("Snowfall", "snowfall") +
         feature("Snow accumulation", "accumulation") + '<h3>Special events</h3>' +
-        feature("Shooting stars", "stars") + feature("Christmas presents", "presents"),
+        feature("Shooting stars", "stars") + feature("Christmas presents", "presents") : seasonFeatures()),
     Performance: () => '<h3>Rendering</h3>' + checkbox("Low Power Mode", "lowPower") +
         selection("Frame-rate limit", "fps", [[24, "24 fps"], [30, "30 fps"], [60, "60 fps"]]) +
         '<h3>Pausing</h3><div class="setting-row">Inactive desktop session <small>macOS app only</small></div>' +
@@ -157,7 +227,7 @@ document.addEventListener("input", event => {
 });
 document.addEventListener("change", event => {
     if (event.target.dataset.feature) document.getElementById(event.target.dataset.feature).click();
-    if (event.target === quality || event.target.closest("#features")) sync();
+    if (event.target === quality || event.target.closest("#features, #season-elements")) sync();
 });
 intensity.addEventListener("input", sync);
 appearance.addEventListener("click", () => {
@@ -199,4 +269,5 @@ document.getElementById("welcome-next").onclick = () => {
     document.getElementById("welcome-dialog").close();
     updatePlayback();
 };
-showPage(page);
+seasonPreview.addEventListener("change", updateSeasonInterface);
+updateSeasonInterface();

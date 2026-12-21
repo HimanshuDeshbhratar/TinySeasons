@@ -28,4 +28,13 @@ Windows Edge smoke tests passed for the interface simulation and existing deskto
 
 ## Next milestone | macOS validation
 
-Run the macOS workflow, test the packaged app on macOS 13 and a current release, and profile single and multiple displays. Use the [macOS validation guide](MACOS_VALIDATION.md) for the scenario matrix. Remaining theme implementations, automatic switching, weather, and payments are outside this phase.
+Run the macOS workflow, test the packaged app on macOS 13 and a current release, and profile single and multiple displays. Use the [macOS validation guide](MACOS_VALIDATION.md) for the scenario matrix.
+
+## Phase 4 | Seasons and live weather
+
+- Started the calendar core with local-time meteorological seasons for both hemispheres and XCTest coverage for month boundaries and time zones.
+- Added browser previews for Winter, Spring, Summer and Autumn with selectable scenes and independent effects.
+- Build Winter as the first additional registered theme and add an automatic mode with a manual theme override.
+- Connect a selected city to current conditions. Show when a reading was last updated and retain the last available result if a refresh fails.
+- Translate conditions into independent overlay effects, starting with rain, snow and wind. Weather effects are drawn over the user's existing wallpaper.
+- Keep macOS regression checks open for Christmas click reactions and desktop click-through.

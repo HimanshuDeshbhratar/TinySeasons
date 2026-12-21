@@ -198,10 +198,8 @@ button.primary { background-image: linear-gradient(180deg, #9b83d8, #69529f); }
 .brand-row img, .welcome-icon { filter: drop-shadow(0 4px 7px #3f2c6e45); }
 
 #desktop[data-wallpaper=cinematic] {
-  background:
-    radial-gradient(ellipse at 58% -8%, #27aee9a6, transparent 57%),
-    radial-gradient(ellipse at 8% 24%, #035abdd9, transparent 49%),
-    linear-gradient(167deg, #0c419b 0%, #082455 51%, #030d2e 100%);
+  background: linear-gradient(180deg, #07173724, #0d2d4f12),
+              url("./SeasonArt/winter-landscape.webp") center bottom / cover no-repeat, #0a2046;
 }
 #desktop[data-wallpaper=cinematic].presenting .chrome { display: none; }
 
@@ -228,3 +226,14 @@ button.primary { background-image: linear-gradient(#614284, #342048); }
 .compass { background: linear-gradient(#357c80,#124653); }
 .notes { background: linear-gradient(#c4974d,#9c632c); }
 .snow { background: linear-gradient(#694ca0,#372352); }
+
+.season-card-action { display: block; margin-top: 7px; font-size: .82rem; }
+#desktop[data-season]:not([data-season=christmas]) canvas { background: #243f52; }
+.season-thumbnail img {
+  width: auto; height: 82px; max-width: 90%; object-fit: contain;
+  filter: drop-shadow(0 5px 6px #10132465);
+}
+
+#status-panel .season-thumbnail { background-size: cover; background-position: center; }
+.theme-card.active-theme-card { border-color: #aa95d9; }
+.theme-card:not(.active-theme-card):first-child { border-color: var(--line); }

@@ -72,7 +72,7 @@ try {
     await call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     await call("Page.navigate", { url: new URL("./index.html", import.meta.url).href });
     await until(() => evaluate('document.querySelector("canvas")?.dataset.ready === "true"'));
-    assert.equal(await evaluate("Object.keys(sprites).length"), 19);
+    assert.equal(await evaluate("Object.keys(sprites).length"), 22);
     assert.equal(await evaluate("paused"), true);
     assert.equal(await evaluate(`(() => {
         let draws = 0;
@@ -120,7 +120,7 @@ try {
     assert.equal(await evaluate(`panel.querySelector('[data-open="gallery"]').click();
         document.getElementById("gallery-dialog").open && document.querySelectorAll(".theme-card").length === 9 &&
         getComputedStyle(document.querySelector(".theme-card .christmas-art")).backgroundImage.includes("tree.png") &&
-        [...document.querySelectorAll(".theme-card small")].filter(node => node.textContent === "Coming Soon").length === 8`), true);
+        [...document.querySelectorAll(".theme-card small")].filter(node => node.textContent.startsWith("Coming Soon")).length === 8`), true);
     await evaluate(`document.getElementById("gallery-dialog").close(); menuButton.click();
         panel.querySelector('[data-open="settings"]').click()`);
     assert.equal(await evaluate(`document.getElementById("settings-dialog").open &&
@@ -189,13 +189,99 @@ try {
         return [collapsed, stayedCollapsed, targets.has("snowman"), penguinJump, unwrapped, treeLit, waved, bonus];
     })()`), [true, true, true, true, true, true, true, true]);
 
+    assert.deepEqual(await evaluate(`(() => {
+        const tested = [];
+        const original = paintSeason;
+        paintSeason = (ctx, name, ...args) => {
+            tested.push(name + ":" + seasonalScenes[name].effect);
+            original(ctx, name, ...args);
+        };
+        try {
+            for (const name of ["winter", "spring", "summer", "autumn"]) {
+                seasonPreview.value = name;
+                seasonPreview.dispatchEvent(new Event("change"));
+                if (!wallpaper.disabled || !buttons.every(button => button.hidden)) throw new Error("Season controls");
+                if (!targets.has("season-friend") || !seasonArt[name + "-tree"].naturalWidth ||
+                    !seasonArt[name + "-detail"].naturalWidth) throw new Error("Season artwork");
+                if (paused) pause.click();
+                cancelAnimationFrame(animationFrame);
+                const friend = targets.get("season-friend");
+                const box = canvas.getBoundingClientRect();
+                canvas.dispatchEvent(new MouseEvent("click", { clientX: box.left + friend.x, clientY: box.top + friend.y }));
+                if (seasonReactions.get(name) !== clock) throw new Error("Season mascot reaction");
+            }
+        } finally {
+            paintSeason = original;
+            seasonPreview.value = "christmas";
+            seasonPreview.dispatchEvent(new Event("change"));
+        }
+        return [...new Set(tested)];
+    })()`), ["winter:snow", "spring:petal", "summer:firefly", "autumn:leaf"]);
+    assert.equal(await evaluate(`document.getElementById("gallery-dialog").showModal();
+        document.querySelector('[data-season-id="winter"] .season-card-action').click();
+        const picked = seasonPreview.value;
+        seasonPreview.value = "christmas";
+        seasonPreview.dispatchEvent(new Event("change")); picked`), "winter");
+
+    assert.equal(await evaluate(`(() => {
+        for (const season of ["winter", "spring", "summer"]) {
+            const frames = new Set();
+            for (let i = 0; i < 120; i++) frames.add(wildlifePose(season, width, height, i / 30, Infinity).art);
+            if (!Array.from({ length: 4 }, (_, n) => season + "-motion-" + n).every(frame => frames.has(frame))) return false;
+        }
+        const grounded = wildlifePose("autumn", width, height, 0, Infinity);
+        const ascending = wildlifePose("autumn", width, height, 0.42, 0.42);
+        const descending = wildlifePose("autumn", width, height, 2.7, 2.7);
+        const landed = wildlifePose("autumn", width, height, 4, 4);
+        return grounded.art === "autumn-friend" && ascending.y < grounded.y &&
+            ascending.art !== descending.art && landed.art === "autumn-friend" &&
+            Object.values(rootedTrees).every(tree => tree.width > 0);
+    })()`), true);
+
+    assert.deepEqual(await evaluate(`(() => {
+        seasonPreview.value = "spring";
+        seasonPreview.dispatchEvent(new Event("change"));
+        showPage("Appearance");
+        const seasonal = document.getElementById("active-preview-name").textContent === "Spring Blossom" &&
+            panel.querySelector(".theme-art img").src.endsWith("spring-friend.png") &&
+            document.getElementById("quick-characters").hidden &&
+            document.getElementById("quick-accumulation").hidden &&
+            settingsContent.textContent.includes("Blossom rabbit") &&
+            !settingsContent.textContent.includes("Snow accumulation") &&
+            document.querySelector('[data-season-id="spring"]').classList.contains("active-theme-card");
+        const quick = panel.querySelector('[data-feature="season-mascot"]');
+        quick.click();
+        const mirrored = !document.getElementById("season-mascot").checked &&
+            !settingsContent.querySelector('[data-feature="season-mascot"]').checked &&
+            !targets.has("season-friend");
+        quick.click();
+        seasonPreview.value = "christmas";
+        seasonPreview.dispatchEvent(new Event("change"));
+        const christmas = document.getElementById("active-preview-name").textContent === "Christmas Wonderland" &&
+            !document.getElementById("quick-characters").hidden &&
+            settingsContent.textContent.includes("Snow accumulation");
+        return [seasonal, mirrored, christmas];
+    })()`), [true, true, true]);
+
+    assert.deepEqual(await evaluate(`(() => {
+        const a = santaFlight(0.25, 1200, 75);
+        const b = santaFlight(0.5, 1200, 75);
+        const c = santaFlight(0.75, 1200, 75);
+        return [a.pitch > 0, Math.abs(b.lift - 75) < 0.001, c.pitch < 0,
+            a.progress < b.progress && b.progress < c.progress];
+    })()`), [true, true, true, true]);
+
+    assert.deepEqual(await evaluate(`["penguin", "reindeer"].map(name =>
+        [stride(name, 0), stride(name, 0.16), stride(name, 0.46)].map(frame => sprites[frame].naturalHeight))`),
+        [[199, 199, 199], [182, 182, 182]]);
+
     const screenshots = process.argv[3];
     if (screenshots) {
-        await evaluate(`paused = true; updatePlayback(); clock = 8.2; quality.value = "full";
+        await evaluate(`paused = true; updatePlayback(); clock = 8.2; quality.value = "full"; collapseTime = -Infinity;
             actors.clear();
             actors.set("santa", { start: clock - 5, direction: 1 });
-            actors.set("penguins", { start: clock - 4.7, direction: 1 });
-            actors.set("reindeer", { start: clock - 5.4, direction: -1 });
+            actors.set("penguins", { start: clock - 10, direction: 1 });
+            actors.set("reindeer", { start: clock - 6.4, direction: -1 });
             document.getElementById("santa").checked = true;
             document.getElementById("accumulation").checked = true; settled = 0.76;
             intensity.value = "55"; intensity.dispatchEvent(new Event("input"));`);
@@ -204,10 +290,18 @@ try {
                 if (document.documentElement.classList.contains("light") !== ("${mode}" !== "dark")) appearance.click();
                 document.getElementById("show-window").checked = "${mode}" === "bright";
                 updateDesktop();`);
+            if (mode === "cinematic") await evaluate('actors.get("santa").start = clock - 6.65; rerender()');
             const image = await call("Page.captureScreenshot", { format: "png", fromSurface: true });
             await writeFile(join(screenshots, "tinyseasons-" + mode + ".png"), Buffer.from(image.data, "base64"));
         }
         await evaluate(`wallpaper.value = "bright"; updateDesktop(); document.documentElement.classList.add("light")`);
+        for (const season of ["winter", "spring", "summer", "autumn"]) {
+            await evaluate(`seasonPreview.value = "${season}";
+                seasonPreview.dispatchEvent(new Event("change"));`);
+            const image = await call("Page.captureScreenshot", { format: "png", fromSurface: true });
+            await writeFile(join(screenshots, "tinyseasons-season-" + season + ".png"), Buffer.from(image.data, "base64"));
+        }
+        await evaluate(`seasonPreview.value = "christmas"; seasonPreview.dispatchEvent(new Event("change"))`);
         const surfaces = {
             popover: "showMenu(true)",
             gallery: "showMenu(false); document.getElementById('gallery-dialog').showModal()",
@@ -221,7 +315,7 @@ try {
         }
     }
     assert.deepEqual(errors, []);
-    console.log("Preview smoke test passed: 19 textures and interactive tree, Santa, snowman, penguin and presents, animation, desktop modes, presentation, reduced motion, popover, settings, gallery, pause and onboarding.");
+    console.log("Preview smoke test passed: 22 textures and interactive tree, Santa, snowman, penguin and presents, animation, desktop modes, presentation, four standalone seasons, reduced motion, popover, settings, gallery, pause and onboarding.");
 } finally {
     socket?.close();
     if (child.pid && child.exitCode === null) {

@@ -4,6 +4,7 @@ const canvas = document.getElementById("scene");
 const context = canvas.getContext("2d");
 const desktop = document.getElementById("desktop");
 const wallpaper = document.getElementById("wallpaper");
+const seasonPreview = document.getElementById("season-preview");
 const sceneLook = document.getElementById("scene-look");
 const snowBrightness = { soft: 0.72, balanced: 1, vivid: 1.3 };
 const cinematic = () => wallpaper.value === "cinematic";
@@ -67,6 +68,8 @@ canvas.addEventListener("click", event => {
     } else if (hit === "penguin") {
         const actor = actors.get("penguins");
         if (actor && (actor.reaction == null || clock - actor.reaction > 0.62)) actor.reaction = clock;
+    } else if (hit === "season-friend") {
+        reactSeasonFriend();
     } else if (hit?.startsWith("tree-")) {
         if (clock - (treeWaves.get(hit) ?? -Infinity) >= 2) treeWaves.set(hit, clock);
     } else if (hit === "santa") {
@@ -200,15 +203,28 @@ function tree(x, scale, key) {
 }
 
 function play(feature) {
-    if (!ready || paused || suspended() || !enabled(feature)) return;
+    if (seasonPreview.value !== "christmas" || !ready || paused || suspended() || !enabled(feature)) return;
     const direction = feature === "santa" || Math.random() > 0.5 ? 1 : -1;
     actors.set(feature, { start: clock, direction, anchor: between(0.34, 0.69) });
 }
 
 function stride(name, elapsed) {
-    const phase = elapsed % 4.3;
-    if (phase > 4.17) return name + "-blink";
-    return [name + "-step-1", name, name + "-step-2", name][Math.floor(phase / 0.13) % 4];
+    const step = name === "penguin" ? 0.14 : 0.115;
+    const strideDuration = step * 4 * 7;
+    const phase = elapsed % (strideDuration + 0.13);
+    if (phase >= strideDuration) return name === "penguin" ? name : name + "-blink";
+    return [name, name + "-step-1", name, name + "-step-2"][Math.floor(phase / step) % 4];
+}
+
+function santaFlight(fraction, distance, climb) {
+    const t = Math.max(0, Math.min(1, fraction));
+    const turn = 2 * Math.PI * t;
+    return {
+        progress: t - 0.055 * Math.sin(turn),
+        lift: climb * Math.sin(Math.PI * t) ** 2,
+        pitch: Math.atan2(climb * Math.PI * Math.sin(turn),
+            Math.max(1, distance) * (1 - 0.11 * Math.PI * Math.cos(turn)))
+    };
 }
 
 function paintActor(feature, actor) {
@@ -233,18 +249,23 @@ function paintActor(feature, actor) {
     } else {
         const santa = feature === "santa";
         const heroScale = santa && cinematic() ? Math.min(2.5, Math.max(1.2, width / 495)) : 1;
-        const margin = santa ? 224 * heroScale : 55;
-        const speed = santa ? 155 : feature === "penguins" ? 60 : 85;
+        const margin = santa ? 310 * heroScale : 55;
+        const speed = santa ? 155 : feature === "penguins" ? 34 : 56;
         const fraction = elapsed * speed / (width + margin * 2);
         if (fraction >= 1) return false;
-        const x = actor.direction === 1 ? -margin + fraction * (width + margin * 2) :
-            width + margin - fraction * (width + margin * 2);
+        const distance = width + margin * 2;
+        const flight = santa ? santaFlight(fraction, distance, Math.min(75, height * 0.10)) : null;
+        const progress = flight?.progress ?? fraction;
+        const x = actor.direction === 1 ? -margin + progress * distance :
+            width + margin - progress * distance;
         context.globalAlpha = Math.min(1, fraction * 12, (1 - fraction) * 12);
         if (santa) {
-            const y = height * 0.31 + Math.sin(elapsed * 1.8) * 14;
+            const y = height * 0.36 - flight.lift + Math.sin(elapsed * 2.4) * 2.8;
             const fade = context.globalAlpha;
             context.save();
-            context.transform(heroScale, 0, 0, heroScale, x * (1 - heroScale), y * (1 - heroScale));
+            const rise = Math.sin(-flight.pitch) * heroScale;
+            const run = Math.cos(flight.pitch) * heroScale;
+            context.transform(run, rise, -rise, run, x - run * x + rise * y, y - rise * x - run * y);
             const waveAge = clock - (actor.wave ?? -Infinity);
             const waving = waveAge < 0.88;
             const sparkCount = quality.value === "low" ? 6 : 15;
@@ -256,60 +277,63 @@ function paintActor(feature, actor) {
             context.globalAlpha = fade;
             drawSprite(waving && (waveAge < 0.32 || waveAge >= 0.44) ? "sleigh-wave" : "sleigh", x, y, 0.91);
             if (fade > 0.45) target("santa", x, y, 124 * heroScale, 94 * heroScale);
-            context.strokeStyle = "#ecac7d";
-            context.beginPath();
-            context.moveTo(x + 32, y);
-            context.quadraticCurveTo(x + 115, y + 21, x + 203, y - 15);
-            context.stroke();
+            const herd = [];
             for (let i = 0; i < 3; i++) {
                 const lift = waving ? Math.sin(Math.min(1, Math.max(0, (waveAge - i * 0.07) / 0.55)) * Math.PI) * 11 : 0;
-                drawSprite(stride("reindeer", elapsed + i * 0.1), x + 88 + i * 54,
-                    y - 4 - i * 3 + Math.sin(elapsed * 10 + i) * 4 - lift, 0.57);
+                const phase = elapsed * 9.52 - i * 0.81;
+                const frame = ((Math.floor(phase) % 4) + 4) % 4;
+                herd.push({ x: x + 106 + i * 68, y: y - 7 - i * 6 + Math.sin(phase * Math.PI / 2) * 2.3 - lift, frame });
             }
+            context.strokeStyle = "#c28355";
+            context.lineWidth = 1.35;
+            context.beginPath();
+            let previous = { x: x + 38, y: y - 2 };
+            for (const deer of herd) {
+                const collar = { x: deer.x + 16, y: deer.y - 4 };
+                context.moveTo(previous.x, previous.y);
+                context.quadraticCurveTo((previous.x + collar.x) / 2, Math.max(previous.y, collar.y) + 9, collar.x, collar.y);
+                previous = collar;
+            }
+            context.stroke();
+            for (const deer of herd) drawSprite("reindeer-flight-" + deer.frame, deer.x, deer.y, 0.64);
             context.restore();
         } else {
             const penguin = feature === "penguins";
             const reaction = clock - (actor.reaction ?? -Infinity);
             const surprised = penguin && reaction < 0.62;
             const jump = surprised ? Math.sin(reaction / 0.62 * Math.PI) * 28 : 0;
-            const y = height - (penguin ? 31 : 45) + Math.sin(elapsed * 14) * 2.8 - jump;
             const sprite = surprised ? "penguin-surprised" : stride(penguin ? "penguin" : "reindeer", elapsed);
-            drawSprite(sprite, x, y, penguin ? 0.53 : 0.61,
-                Math.sin(elapsed * 12) * 0.1, actor.direction);
-            if (penguin && context.globalAlpha > 0.5) target("penguin", x, y, 48, 58);
+            const scale = penguin ? 0.53 : 0.61;
+            const sizeScale = scale * ((preferences()?.size ?? 100) / 100);
+            const foot = height - (penguin ? 14 : 18);
+            const spriteHeight = sprites[sprite].naturalHeight * sizeScale / 2;
+            const y = foot - spriteHeight / 2 - jump;
+            const alpha = context.globalAlpha;
+            seasonShadow(context, x, foot, sprites[sprite].naturalWidth * sizeScale * 0.39,
+                alpha * Math.max(0.05, 0.27 - jump / 148));
+            drawSprite(sprite, x, y, scale, 0, actor.direction);
+            if (penguin && alpha > 0.5) target("penguin", x, y, 48, 58);
         }
     }
     context.globalAlpha = 1;
     return true;
 }
 
-function winterHills() {
-    for (const [level, crest, ice] of [[0.82, 0.71, "#85b7dd"], [0.91, 0.78, "#b5e1f5"]]) {
-        const shade = context.createLinearGradient(0, height * crest, 0, height);
-        shade.addColorStop(0, "#ffffff");
-        shade.addColorStop(0.35, "#f5fdff");
-        shade.addColorStop(1, ice);
-        context.fillStyle = shade;
-        context.beginPath();
-        context.moveTo(0, height * level);
-        context.bezierCurveTo(width * 0.49, height * (crest - 0.09), width * 0.81,
-            height * (level + 0.1), width, height * (level - 0.035));
-        context.lineTo(width, height);
-        context.lineTo(0, height);
-        context.fill();
-    }
-}
-
 function render(dt) {
     targets.clear();
     context.clearRect(0, 0, width, height);
+    if (seasonPreview.value !== "christmas") {
+        paintSeason(context, seasonPreview.value, width, height, clock,
+                        suspended() || !enabled("season-effects") ? 0 : number(), quality.value === "low",
+            enabled("season-foliage"), enabled("season-mascot") && !suspended());
+        return;
+    }
     if (wallpaper.value === "checker" && asset.value) {
         const image = sprites[asset.value];
         const scale = Math.min(width * 0.58 / (image.naturalWidth / 2), height * 0.73 / (image.naturalHeight / 2), 3.0);
         drawSprite(asset.value, width / 2, height / 2, scale);
         return;
     }
-    if (cinematic()) winterHills();
     if (suspended()) return;
     drawSnow(0, 1, dt);
     if (enabled("accumulation")) {
@@ -386,8 +410,9 @@ function updatePlayback() {
     cancelAnimationFrame(animationFrame);
     previous = undefined;
     pause.textContent = paused ? "Play" : "Pause";
+    document.getElementById("season-action").disabled = paused || suspended() || !enabled("season-mascot");
     pause.setAttribute("aria-pressed", String(paused));
-    for (const button of buttons) button.disabled = paused || suspended() || !enabled(button.dataset.play);
+    for (const button of buttons) button.disabled = seasonPreview.value !== "christmas" || paused || suspended() || !enabled(button.dataset.play);
     if (ready && !paused && !suspended() && !document.hidden) animationFrame = requestAnimationFrame(frame);
     else rerender();
 }
@@ -416,6 +441,35 @@ appearance.addEventListener("click", () => {
     const light = document.documentElement.classList.toggle("light");
     appearance.textContent = light ? "Dark appearance" : "Light appearance";
     appearance.setAttribute("aria-pressed", String(light));
+});
+seasonPreview.addEventListener("change", () => {
+    const christmas = seasonPreview.value === "christmas";
+    desktop.dataset.season = seasonPreview.value;
+    desktop.style.cursor = "";
+    canvas.style.cursor = "";
+    canvas.setAttribute("aria-label", christmas ? "Interactive Christmas Wonderland scene" :
+        seasonPreview.selectedOptions[0].textContent + " animated seasonal preview");
+    wallpaper.disabled = !christmas;
+    wallpaper.closest("label").hidden = !christmas;
+    document.getElementById("features").hidden = !christmas;
+    document.getElementById("season-elements").hidden = christmas;
+    document.getElementById("event-pace-control").hidden = !christmas;
+    document.getElementById("preview-title").textContent = christmas ? "Christmas Wonderland" :
+        ({winter: "Winter Moonlight", spring: "Spring Blossom", summer: "Summer Pond", autumn: "Autumn Harvest"})[seasonPreview.value];
+    for (const button of buttons) button.hidden = !christmas;
+    seasonAction.hidden = christmas;
+    if (!christmas) seasonAction.textContent = seasonPreview.value === "autumn" ? "Watch owl fly" :
+        "Greet " + seasonNames[seasonPreview.value];
+    document.getElementById("features").disabled = !christmas;
+    document.getElementById("inspector").hidden = !christmas || wallpaper.value !== "checker";
+    document.querySelector('label[for="intensity"]').firstChild.textContent =
+        christmas ? "Snowfall intensity " : "Effect intensity ";
+    if (!christmas) {
+        actors.clear();
+        giftMessage.hidden = true;
+    }
+    updatePlayback();
+    rerender();
 });
 wallpaper.addEventListener("change", () => {
     updateDesktop();
@@ -460,16 +514,27 @@ pace.addEventListener("change", () => {
     }
 });
 for (const button of buttons) button.addEventListener("click", () => play(button.dataset.play));
+const seasonAction = document.getElementById("season-action");
+function reactSeasonFriend() {
+    if (!ready || paused || suspended() || seasonPreview.value === "christmas") return;
+    seasonReactions.set(seasonPreview.value, clock);
+    rerender();
+}
+seasonAction.addEventListener("click", reactSeasonFriend);
+document.getElementById("season-elements").addEventListener("change", () => {
+    seasonAction.disabled = paused || suspended() || !enabled("season-mascot");
+    rerender();
+});
 new ResizeObserver(resize).observe(canvas);
 updatePlayback();
 
-Promise.all(["sleigh", "sleigh-wave", "crimson-glow", "snowman", "penguin", "reindeer", "tree", "star", "present", "glow", "snowman-blink",
-    "snowman-pile", "penguin-surprised", "penguin-blink", "penguin-step-1", "penguin-step-2", "reindeer-blink", "reindeer-step-1", "reindeer-step-2"].map(name => new Promise((resolve, reject) => {
+Promise.all(["sleigh", "sleigh-wave", "reindeer-flight-0", "reindeer-flight-1", "reindeer-flight-2", "reindeer-flight-3", "crimson-glow", "snowman", "penguin", "reindeer", "tree", "star", "present", "glow", "snowman-blink",
+    "snowman-pile", "penguin-surprised", "penguin-step-1", "penguin-step-2", "reindeer-blink", "reindeer-step-1", "reindeer-step-2"].map(name => new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => { sprites[name] = image; resolve(); };
     image.onerror = () => reject(new Error("Could not load " + name + " artwork."));
     image.src = "../Sources/TinySeasons/ChristmasArt/" + name + ".png";
-}))).then(() => {
+})).concat(loadSeasonArt())).then(() => {
     for (const [index, feature] of ["penguins", "reindeer", "stars", "santa", "presents"].entries()) {
         deadlines.set(feature, between(2, 3) + index * 2.6);
     }

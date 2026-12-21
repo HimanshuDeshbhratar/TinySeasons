@@ -123,9 +123,10 @@ final class ChristmasTheme: ConfigurableSceneTheme {
 
     func react(at point: CGPoint) {
         if let team = visitors.childNode(withName: ChristmasFeature.santa.rawValue), team.alpha > 0.45,
-           let sleigh = team.childNode(withName: "sleigh") as? SKSpriteNode,
-           sleigh.frame.contains(team.convert(point, from: root)) {
-            wave(team, sleigh: sleigh)
+           let rig = team.childNode(withName: "flight-rig"),
+           let sleigh = rig.childNode(withName: "sleigh") as? SKSpriteNode,
+           sleigh.frame.contains(rig.convert(point, from: root)) {
+            wave(team, rig: rig, sleigh: sleigh)
             return
         }
         if let present = visitors.childNode(withName: ChristmasFeature.presents.rawValue) as? SKSpriteNode,
@@ -268,21 +269,21 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         }
     }
 
-    private func wave(_ team: SKNode, sleigh: SKSpriteNode) {
+    private func wave(_ team: SKNode, rig: SKNode, sleigh: SKSpriteNode) {
         guard sleigh.action(forKey: "wave") == nil,
               let raised = ChristmasArt.texture("sleigh-wave"),
               let resting = ChristmasArt.texture("sleigh") else { return }
         sleigh.run(.sequence([.setTexture(raised), .wait(forDuration: 0.32), .setTexture(resting),
                               .wait(forDuration: 0.12), .setTexture(raised), .wait(forDuration: 0.44),
                               .setTexture(resting)]), withKey: "wave")
-        for (index, deer) in team.children.filter({ $0.name == "sleigh-reindeer" }).enumerated() {
+        for (index, deer) in rig.children.filter({ $0.name == "sleigh-reindeer" }).enumerated() {
             deer.run(.sequence([.wait(forDuration: Double(index) * 0.08),
                 .moveBy(x: 0, y: 11, duration: 0.2), .moveBy(x: 0, y: -11, duration: 0.33)]))
         }
         for index in 0..<(lowPower ? 5 : 12) {
             let spark = ChristmasArt.sprite(index.isMultiple(of: 2) ? "glow" : "crimson-glow")
             spark.setScale(0.42)
-            spark.position = team.convert(CGPoint(x: -52, y: -10), to: visitors)
+            spark.position = rig.convert(CGPoint(x: -52, y: -10), to: visitors)
             spark.zPosition = 7
             visitors.addChild(spark)
             let delay = Double(index) * 0.018
@@ -322,29 +323,47 @@ final class ChristmasTheme: ConfigurableSceneTheme {
 
     private func flySanta() {
         let team = SKNode()
+        let rig = SKNode()
+        rig.name = "flight-rig"
+        team.addChild(rig)
         let sleigh = ChristmasArt.sprite("sleigh")
         sleigh.name = "sleigh"
-        team.addChild(sleigh)
+        rig.addChild(sleigh)
+        let frames = (0..<4).compactMap { ChristmasArt.texture("reindeer-flight-\($0)") }
+        var deerTeam: [SKSpriteNode] = []
+        let reins = SKShapeNode()
+        reins.strokeColor = NSColor(srgbRed: 0.71, green: 0.41, blue: 0.22, alpha: 0.92)
+        reins.lineWidth = 1.5
+        reins.zPosition = -1
+        rig.addChild(reins)
         for index in 0..<3 {
-            let deer = ChristmasArt.sprite("reindeer")
+            let deer = ChristmasArt.sprite("reindeer-flight-0")
             deer.name = "sleigh-reindeer"
             deer.setScale(0.64)
-            deer.position = CGPoint(x: CGFloat(97 + index * 56), y: CGFloat(6 + index * 4))
-            let hop: CGFloat = 4 + CGFloat(index)
-            let stride = SKAction.sequence([.moveBy(x: 0, y: hop, duration: 0.29),
-                                            .moveBy(x: 0, y: -hop, duration: 0.29)])
-            deer.run(.sequence([.wait(forDuration: Double(index) * 0.1), .repeatForever(stride)]))
-            animateStride(deer, name: "reindeer", phase: Double(index) * 0.10)
-            team.addChild(deer)
+            deer.position = CGPoint(x: CGFloat(106 + index * 68), y: CGFloat(7 + index * 6))
+            rig.addChild(deer)
+            deerTeam.append(deer)
+            if !frames.isEmpty {
+                deer.run(.sequence([.wait(forDuration: Double(index) * 0.085),
+                    .repeatForever(.animate(with: frames, timePerFrame: 0.105))]))
+            }
+            let spring: CGFloat = 2.3
+            deer.run(.sequence([.wait(forDuration: Double(index) * 0.085), .repeatForever(.sequence([
+                .moveBy(x: 0, y: spring, duration: 0.21), .moveBy(x: 0, y: -spring, duration: 0.21)
+            ]))]))
         }
-        let reins = SKShapeNode()
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: 35, y: 0))
-        path.addQuadCurve(to: CGPoint(x: 220, y: 17), control: CGPoint(x: 120, y: -16))
-        reins.path = path
-        reins.strokeColor = .systemOrange
-        reins.zPosition = -1
-        team.addChild(reins)
+        reins.run(.repeatForever(.customAction(withDuration: 1) { node, _ in
+            let path = CGMutablePath()
+            var previous = CGPoint(x: 38, y: 2)
+            for deer in deerTeam {
+                let collar = CGPoint(x: deer.position.x + 16, y: deer.position.y + 4)
+                path.move(to: previous)
+                path.addQuadCurve(to: collar, control: CGPoint(x: (previous.x + collar.x) / 2,
+                                                               y: min(previous.y, collar.y) - 9))
+                previous = collar
+            }
+            (node as? SKShapeNode)?.path = path
+        }))
         let magic = SKEmitterNode()
         magic.particleTexture = ChristmasArt.texture("glow")
         magic.particleBirthRate = lowPower ? 5 : 13
@@ -360,10 +379,10 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         magic.emissionAngleRange = 0.9
         magic.position = CGPoint(x: -51, y: -19)
         magic.targetNode = visitors
-        team.addChild(magic)
+        rig.addChild(magic)
         team.setScale(characterSize)
-        traverse(team, feature: .santa, margin: 260 * characterSize, altitude: size.height * CGFloat.random(in: 0.55...0.77),
-                 speed: 155, amplitude: 14, alwaysForward: true)
+        traverse(team, feature: .santa, margin: 310 * characterSize, altitude: size.height * CGFloat.random(in: 0.55...0.77),
+                 speed: 155, amplitude: min(75, size.height * 0.10), alwaysForward: true)
     }
 
     private func walk(_ feature: ChristmasFeature) {
@@ -372,14 +391,16 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         character.setScale((feature == .penguins ? 0.53 : 0.61) * characterSize)
         character.anchorPoint = CGPoint(x: 0.5, y: 0)
         character.name = "walker"
-        let step = SKAction.sequence([.rotate(toAngle: 0.10, duration: 0.21),
-                                      .rotate(toAngle: -0.10, duration: 0.21)])
-        character.run(.repeatForever(step))
         animateStride(character, name: name)
         let actor = SKNode()
+        let shadow = SKShapeNode(ellipseOf: CGSize(width: character.size.width * character.xScale * 0.74, height: 3))
+        shadow.fillColor = NSColor.black.withAlphaComponent(0.21)
+        shadow.strokeColor = .clear
+        shadow.zPosition = -1
+        actor.addChild(shadow)
         actor.addChild(character)
-        traverse(actor, feature: feature, margin: 55, altitude: feature == .penguins ? 14 : 23,
-                 speed: feature == .penguins ? 60 : 85, amplitude: 3)
+        traverse(actor, feature: feature, margin: 65, altitude: feature == .penguins ? 14 : 18,
+                 speed: feature == .penguins ? 34 : 56, amplitude: 0)
     }
 
     private func animateEyes(_ node: SKSpriteNode, name: String) {
@@ -390,16 +411,16 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         ])))
     }
 
-    private func animateStride(_ node: SKSpriteNode, name: String, phase: Double = 0) {
+    private func animateStride(_ node: SKSpriteNode, name: String) {
         guard let rest = ChristmasArt.texture(name),
               let first = ChristmasArt.texture(name + "-step-1"),
-              let second = ChristmasArt.texture(name + "-step-2"),
-              let blink = ChristmasArt.texture(name + "-blink") else { return }
-        let cycle = SKAction.animate(with: [first, rest, second, rest], timePerFrame: 0.13)
+              let second = ChristmasArt.texture(name + "-step-2") else { return }
+        let blink = ChristmasArt.texture(name + "-blink") ?? rest
+        let cycle = SKAction.animate(with: [rest, first, rest, second], timePerFrame: name == "penguin" ? 0.14 : 0.115)
         let stride = SKAction.sequence([
             .repeat(cycle, count: 7), .setTexture(blink), .wait(forDuration: 0.13), .setTexture(rest)
         ])
-        node.run(.sequence([.wait(forDuration: phase), .repeatForever(stride)]))
+        node.run(.repeatForever(stride))
     }
 
     private func traverse(_ actor: SKNode, feature: ChristmasFeature, margin: CGFloat, altitude: CGFloat,
@@ -417,8 +438,16 @@ final class ChristmasTheme: ConfigurableSceneTheme {
         visitors.addChild(actor)
         let motion = SKAction.customAction(withDuration: duration) { node, elapsed in
             let fraction = min(1, elapsed / CGFloat(duration))
-            node.position = CGPoint(x: start + (end - start) * fraction,
-                                    y: altitude + sin(elapsed * (alwaysForward ? 1.8 : 14)) * amplitude)
+            if feature == .santa {
+                let flight = SleighFlight(fraction: Double(fraction), distance: Double(end - start),
+                                          climb: Double(amplitude))
+                node.position = CGPoint(x: start + (end - start) * CGFloat(flight.progress),
+                                        y: altitude + CGFloat(flight.lift) + sin(elapsed * 2.4) * 2.8)
+                node.childNode(withName: "flight-rig")?.zRotation = CGFloat(flight.pitch)
+            } else {
+                node.position = CGPoint(x: start + (end - start) * fraction,
+                                        y: altitude + sin(elapsed * 14) * amplitude)
+            }
             node.alpha = min(1, min(fraction, 1 - fraction) * 12)
         }
         actor.run(.sequence([motion, .removeFromParent()]))

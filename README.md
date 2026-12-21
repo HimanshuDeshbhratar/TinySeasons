@@ -25,13 +25,17 @@ Run the Windows smoke test with Node.js 22 or newer and a Chromium browser:
 node .\Preview\smoke-test.mjs 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 ```
 
+## Season previews
+
+Choose Winter, Spring, Summer, or Autumn from **Season preview** or open an individual preview from the browser gallery. Each has a photorealistic generated landscape with separate tree and wildlife sprites and its own animated effects. Wildlife stays small in the scene. The fox and turtle step through four foot poses and the rabbit cycles through a bound. Click the owl or choose Watch owl fly to see takeoff, wingbeats and landing. Trees blend into the photographed foreground with contact shadows and ground occlusion. Pause or adjust **Effect intensity** to inspect it. Choose **Christmas** to return to the existing desktop preview. These scenes use simulated effects and are available in the browser preview.
+
 ## Desktop surprises
 
 Click a snowman to scatter it into a snow pile. It reforms after about four seconds. Click a walking penguin for a surprised hop. Click a landed present to unwrap a randomly chosen festive activity idea. Click a tree for a ripple of warm lights, a star flash, and a dusting of snow. Click the sleigh for a wave, a reindeer lift, and a crimson-and-gold trail. Santa sometimes drops another present if presents are enabled and the scene has room for one. On macOS, reactions are limited to desktop clicks and the overlay still passes input through to Finder.
 
 ## Visual presets
 
-Choose **Soft**, **Balanced**, or **Vivid** to change snow brightness and foreground detail. Vivid uses brighter snow and crystal-shaped flakes. On macOS the preset is under **Settings → Appearance → Scene**. In the browser, **Cinematic winter** adds a deep-blue backdrop, layered drifts and a larger Santa flyby. Use **Present full screen** to show the cinematic scene without desktop chrome. The native app renders over the existing wallpaper.
+Choose **Soft**, **Balanced**, or **Vivid** to change snow brightness and foreground detail. Vivid uses brighter snow and crystal-shaped flakes. On macOS the preset is under **Settings → Appearance → Scene**. In the browser, **Cinematic winter** adds a photographic winter valley and a larger Santa flyby. The sleigh climbs and levels out before descending, and each reindeer cycles its own hoof poses as the reins follow the team. Use **Present full screen** to show the cinematic scene without desktop chrome. The native app renders over the existing wallpaper.
 
 ## macOS build, test, and run
 
